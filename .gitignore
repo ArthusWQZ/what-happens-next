@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Data, weights and run artefacts (never committed)
+data/
+processed_data/
+checkpoints/
+submissions/
+logs/
+outputs/
+wandb/
+*.pt
+*.pth
+*.npz
+*.csv
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

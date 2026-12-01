@@ -1,0 +1,69 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v8c — "Full pretrain_v3 + v7 recipe"
+#
+# v7d was fine-tuned from an early/intermediate snapshot of pretrain_v3.
+# v8c repeats the same recipe from the FINAL best checkpoint of the full
+# 800-epoch pretrain_v3 run (mask_ratio=0.75, train+val+test data).
+#
+# pretrain_v3 uses a lighter masking ratio (0.75 vs pretrain_v2's 0.90):
+# the encoder learns a complementary representation — it sees more context
+# per masked token and encodes different spatial-temporal statistics.
+# This makes v8c a strong diversity partner for v8/v8b in the ensemble.
+#
+# Differences vs v8:
+#   - pretrain_checkpoint: video_mae_b_pretrain_v3.pt (mask_ratio=0.75)
+#   - seed=43 (same as v7d — same split, different from v8/v8b)
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.05
+  dropout_rate: 0.1
+  num_frozen_layers: 0
+  use_divided_st: true
+  use_perceiver_head: true
+  num_perceiver_queries: 16
+  num_perceiver_layers: 4
+  use_pair_aux: false
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain_v3.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 40
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae_b_v8c.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.00005
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  seed: 43                          # same split as v7d for comparison; different from v8/v8b
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true
+  use_rand_augment: true
+  rand_augment_n: 2
+  rand_augment_m: 9
+  use_random_erasing: true
+  random_erasing_p: 0.25

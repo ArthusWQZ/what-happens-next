@@ -1,0 +1,44 @@
+# @package _global_
+# VideoMAE supervised fine-tuning (Phase 2 of 2).
+# Run AFTER video_mae_pretrain.  Loads encoder from pretrain_checkpoint.
+#
+#   cd src && python train.py experiment=video_mae_finetune
+#
+# Set B (conservative — use if set A overfits after epoch ~20):
+#   training.lr=2e-4  model.drop_path_rate=0.2  training.epochs=150
+defaults:
+  - override /model: video_mae
+
+model:
+  drop_path_rate: 0.1
+  pretrain_checkpoint: ../checkpoints/video_mae_pretrain.pt
+  use_attn_pool: true
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0001
+  use_tta: true
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

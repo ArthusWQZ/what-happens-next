@@ -1,0 +1,200 @@
+"""
+VideoFrameDataset: loads a fixed number of RGB frames per video folder.
+
+Expected layout under root_dir::
+
+    root_dir/
+      000_SomeClassName/
+        video_12345/
+          frame_000.jpg
+          frame_001.jpg
+          ...
+      001_AnotherClass/
+        ...
+
+Class index is parsed from the leading number in the class folder name (000, 001, ...).
+Each __getitem__ returns:
+    video_tensor: float tensor of shape (T, C, H, W)
+    label: int64 scalar class index
+"""
+
+from __future__ import annotations
+
+import random
+import re
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
+import torch
+from PIL import Image
+from torch.utils.data import Dataset
+
+
+def _list_frame_paths(video_dir: Path) -> List[Path]:
+    """All image files in a video folder, sorted by name."""
+    paths: List[Path] = []
+    for extension in ("*.jpg", "*.jpeg", "*.png", "*.webp"):
+        paths.extend(sorted(video_dir.glob(extension)))
+    return sorted(paths, key=lambda p: p.name)
+
+
+def _parse_class_index(class_dir_name: str) -> Optional[int]:
+    """
+    Expect folder names like '017_Class_name'. Returns 17, or None if no prefix.
+    """
+    match = re.match(r"^(\d+)_", class_dir_name)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
+def collect_video_samples(root_dir: Path) -> List[Tuple[Path, int]]:
+    """
+    Walk root_dir: each class folder contains video subfolders with frames.
+
+    Returns list of (video_folder_path, class_index).
+    """
+    root_dir = root_dir.resolve()
+    if not root_dir.is_dir():
+        raise FileNotFoundError(f"Dataset root not found: {root_dir}")
+
+    samples: List[Tuple[Path, int]] = []
+    class_dirs = [p for p in sorted(root_dir.iterdir()) if p.is_dir()]
+
+    # If folders lack numeric prefix, assign indices by sorted order (0..C-1).
+    fallback_index = {p.name: i for i, p in enumerate(class_dirs)}
+
+    for class_dir in class_dirs:
+        parsed = _parse_class_index(class_dir.name)
+        class_index = parsed if parsed is not None else fallback_index[class_dir.name]
+
+        for video_dir in sorted(class_dir.iterdir()):
+            if not video_dir.is_dir():
+                continue
+            frame_paths = _list_frame_paths(video_dir)
+            if len(frame_paths) == 0:
+                continue
+            samples.append((video_dir, class_index))
+
+    if len(samples) == 0:
+        raise RuntimeError(f"No video folders with frames under {root_dir}")
+
+    return samples
+
+
+def collect_unlabeled_video_samples(root_dir: Path) -> List[Tuple[Path, int]]:
+    """
+    Walk root_dir treating each immediate subfolder as a video folder (no class layer).
+
+    Used for the test split, which is organised as root_dir/video_<id>/frame_*.jpg.
+    Labels are returned as -1 (dummy; ignored during self-supervised pre-training).
+    """
+    root_dir = root_dir.resolve()
+    if not root_dir.is_dir():
+        raise FileNotFoundError(f"Dataset root not found: {root_dir}")
+
+    samples: List[Tuple[Path, int]] = []
+    for video_dir in sorted(root_dir.iterdir()):
+        if not video_dir.is_dir():
+            continue
+        if len(_list_frame_paths(video_dir)) == 0:
+            continue
+        samples.append((video_dir, -1))
+
+    if len(samples) == 0:
+        raise RuntimeError(f"No video folders with frames under {root_dir}")
+
+    return samples
+
+
+def _pick_frame_indices(num_available: int, num_frames: int) -> List[int]:
+    """
+    Evenly spaced indices in [0, num_available - 1], inclusive.
+    If fewer frames than requested, indices may repeat (last frame duplicated).
+    """
+    if num_available <= 0:
+        raise ValueError("Video has no frames.")
+    if num_frames <= 0:
+        raise ValueError("num_frames must be positive.")
+
+    if num_available == 1:
+        return [0] * num_frames
+
+    # linspace in index space
+    positions = torch.linspace(0, num_available - 1, steps=num_frames)
+    indices = [int(round(float(x))) for x in positions]
+    return indices
+
+
+class VideoFrameDataset(Dataset):
+    def __init__(
+        self,
+        root_dir: str | Path,
+        num_frames: int,
+        transform: Optional[Callable[[Image.Image], torch.Tensor]] = None,
+        sample_list: Optional[List[Tuple[Path, int]]] = None,
+        flip_label_map: Optional[Dict[int, int]] = None,
+        video_transform: Optional[Callable[[List[Image.Image]], torch.Tensor]] = None,
+    ) -> None:
+        """
+        Args:
+            root_dir: Split root (contains class folders).
+            num_frames: T in the returned tensor (T, C, H, W).
+            transform: Applied independently to each PIL image (Resize + ToTensor + Normalize).
+                       Ignored when video_transform is provided.
+            sample_list: Optional pre-built list of (video_dir, label). Use for train/val splits.
+            flip_label_map: If provided, each sample is randomly flipped horizontally with p=0.5.
+                When flipped, the label is remapped via this dict (e.g. {18: 19, 19: 18} for
+                SSv2 mirror classes). Labels absent from the map are left unchanged.
+                Set include_hflip=False in build_transforms to avoid double-flipping.
+            video_transform: If provided, called with List[PIL.Image] → Tensor (T, C, H, W).
+                             Crops and color jitter are applied consistently across all frames.
+                             Takes precedence over transform.
+        """
+        if transform is None and video_transform is None:
+            raise ValueError("Provide either transform (per-frame) or video_transform (clip-level).")
+        self.root_dir = Path(root_dir)
+        self.num_frames = num_frames
+        self.transform = transform
+        self.video_transform = video_transform
+        self.flip_label_map = flip_label_map
+
+        if sample_list is None:
+            self.samples = collect_video_samples(self.root_dir)
+        else:
+            self.samples = list(sample_list)
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, index: int) -> Tuple[torch.Tensor, torch.Tensor]:
+        video_dir, label = self.samples[index]
+        frame_paths = _list_frame_paths(video_dir)
+        indices = _pick_frame_indices(len(frame_paths), self.num_frames)
+
+        # Flip decision: once per clip so all frames are treated consistently.
+        flip = self.flip_label_map is not None and random.random() < 0.5
+
+        pil_frames: List[Image.Image] = []
+        for frame_index in indices:
+            path = frame_paths[frame_index]
+            with Image.open(path) as image:
+                rgb_image = image.convert("RGB")
+            if flip:
+                rgb_image = rgb_image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            pil_frames.append(rgb_image)
+
+        if flip:
+            label = self.flip_label_map.get(label, label)  # type: ignore[union-attr]
+
+        if self.video_transform is not None:
+            # Clip-level transform: consistent crop/jitter across all frames.
+            video_tensor = self.video_transform(pil_frames)
+        else:
+            # Per-frame transform (legacy path): each frame processed independently.
+            video_tensor = torch.stack(
+                [self.transform(img) for img in pil_frames], dim=0  # type: ignore[misc]
+            )
+
+        label_tensor = torch.tensor(label, dtype=torch.long)
+        return video_tensor, label_tensor

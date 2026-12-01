@@ -1,0 +1,12 @@
+# @package _global_
+# DiffTransNet: appearance ResNet18 + motion ConvNet + Temporal Transformer.
+model:
+  name: diff_trans
+  pretrained: false
+  num_classes: ${num_classes}
+  d_model: 512
+  nhead: 4
+  num_transformer_layers: 2
+  dim_feedforward: 1024
+  transformer_dropout: 0.1
+  dropout_rate: 0.0

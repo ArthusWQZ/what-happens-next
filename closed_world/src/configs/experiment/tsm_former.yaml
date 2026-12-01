@@ -1,0 +1,39 @@
+# @package _global_
+# Track A: TSMFormer — ResNet50+TSM backbone with 2-layer Temporal Transformer head.
+# Key improvements over tsm_v2:
+#   - Transformer over 4 frame tokens (learns temporal weighting vs fixed mean pool)
+#   - fold_div=4: 25% of channels shifted per block (more temporal mixing for T=4)
+#   - Clip-consistent crops: same RandomResizedCrop window for all T frames (automatic when use_random_crop=true)
+#   - Consistent ColorJitter across frames (removes phantom inter-frame intensity diffs)
+defaults:
+  - override /model: tsm_former
+
+model:
+  dropout_rate: 0.5
+
+training:
+  batch_size: 96
+  num_workers: 8
+  lr: 0.01
+  epochs: 100
+  optimizer: sgd
+  weight_decay: 0.001
+  scheduler: cosine
+  warmup_epochs: 8
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/tsm_former.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_lr: 0.0005
+  use_tta: true
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

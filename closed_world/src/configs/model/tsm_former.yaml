@@ -1,0 +1,13 @@
+# @package _global_
+# TSMFormer: ResNet50 backbone with TSM + 2-layer Temporal Transformer.
+model:
+  name: tsm_former
+  pretrained: false
+  num_classes: ${num_classes}
+  fold_div: 4
+  d_model: 512
+  nhead: 4
+  num_transformer_layers: 2
+  dim_feedforward: 1024
+  transformer_dropout: 0.1
+  dropout_rate: 0.0

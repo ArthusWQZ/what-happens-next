@@ -1,0 +1,43 @@
+# @package _global_
+# Track A: TSMResNet50 + Temporal Difference Attention, trained from scratch.
+# Upgrades over tsm_from_scratch:
+#   - ResNet50 backbone (2048-dim features)
+#   - Temporal Difference Attention (TDA): motion-aware pooling, models action direction
+#   - Dropout (p=0.5) before classifier: regularization for from-scratch training
+#   - Label smoothing (ε=0.1): prevents overconfident predictions on imbalanced data
+#   - TTA at inference: 3-crop × H-flip = 6 views, averaged softmax
+#   - 50 epochs + 8-epoch warmup (deeper from-scratch models need more training)
+defaults:
+  - override /model: tsm_resnet
+
+model:
+  backbone: resnet50
+  use_tda: true
+  dropout_rate: 0.5
+
+training:
+  batch_size: 96          # ResNet50+TDA+AMP ≈ 15-18 GB VRAM; safe on A5000 25.3 GB
+  num_workers: 8
+  lr: 0.01
+  epochs: 100
+  optimizer: sgd
+  weight_decay: 0.001
+  scheduler: cosine
+  warmup_epochs: 8
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/tsm_v2.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: true
+  label_smoothing: 0.1
+  use_swa: true
+  swa_lr: 0.0005
+  use_tta: true
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

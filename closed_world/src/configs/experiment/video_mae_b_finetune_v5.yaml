@@ -1,0 +1,64 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v5 — "Frozen trunk"
+#
+# Addresses the shared limit: all v1/v2/v3 fine-tune the full backbone, which risks
+# overwriting pretrain representations in the lower layers (catastrophic forgetting)
+# and produces correlated feature extractors.
+#
+# This config freezes the bottom 8 of 12 encoder blocks and only updates the top 4
+# blocks + perceiver head.  The gradient flow is fundamentally different:
+#   - Frozen blocks act as fixed pretrained features (strong regularisation)
+#   - Top 4 blocks specialise for SSv2 temporal/class patterns
+#   - Higher LR on unfrozen blocks compensates for fewer parameters being updated
+#   - No LLRD (layer_decay=1.0): makes no sense when most layers are frozen
+#
+# Expected: different error profile from v1/v3 (complementary in ensemble) even if
+# peak val acc is slightly lower; strong resistance to overfitting.
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.15
+  dropout_rate: 0.15
+  num_frozen_layers: 8            # freeze bottom 8/12 blocks; only top 4 + head adapt
+  use_divided_st: true            # top 4 blocks still alternate spatial/temporal
+  use_perceiver_head: true
+  num_perceiver_queries: 16
+  num_perceiver_layers: 4
+  use_pair_aux: false
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 3.0e-4                      # was 1e-3 (too high — diverged at ep 2); 3e-4 matches v1/v4 order of magnitude
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10               # longer warmup for stability (was 5)
+  grad_clip: 1.0
+  layer_decay: 1.0                # no LLRD: frozen layers have zero grad regardless
+  checkpoint_path: ../checkpoints/video_mae_b_v5.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0002
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

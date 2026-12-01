@@ -1,0 +1,46 @@
+# @package _global_
+# VideoMAE self-supervised pre-training with ViT-B/16 backbone.
+# Track A compliant: pretrained entirely on the competition data.
+#
+#   cd src && python pretrain.py experiment=vit_b_pretrain
+#   cd src && python pretrain.py experiment=vit_b_pretrain training.resume=true
+#
+# ViT-B vs ViT-S:  d_model 384->768, nhead 6->12, d_decoder 192->384.
+# Batch halved (128->64) to keep VRAM ~ same as ViT-S.  LR unchanged.
+# Timeline: ~400 epochs × ~5-8 min/epoch ≈ 35-55 h on a single A5000.
+# Resume checkpoint written every 10 epochs (training.save_every).
+defaults:
+  - override /model: video_mae
+
+model:
+  name: video_mae_pretrain
+  mask_ratio: 0.75
+  d_model: 768          # ViT-B  (ViT-S: 384)
+  nhead: 12             # ViT-B  (ViT-S: 6)
+  num_encoder_layers: 12
+  d_decoder: 384        # half of encoder  (ViT-S: 192)
+  num_decoder_layers: 4
+
+training:
+  batch_size: 64        # halved vs ViT-S to fit VRAM
+  num_workers: 8
+  lr: 1.5e-4
+  epochs: 400
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 40
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/video_mae_b_pretrain.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  resume: false
+  save_every: 10        # periodic resume checkpoint every N epochs
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: false
+  use_class_weights: false

@@ -1,0 +1,31 @@
+# @package _global_
+# Track A (Closed World): TSM-ResNet18 trained from scratch.
+# Key choices:
+#   - SGD + cosine LR + warmup (standard for vision from scratch)
+#   - Random crop + color jitter (mandatory without pretrained weights)
+#   - Label-aware horizontal flip: 018↔019 are mirror classes in SSv2
+#   - Weighted cross-entropy to handle the ~20:1 class imbalance
+defaults:
+  - override /model: tsm_resnet
+
+training:
+  batch_size: 128       # safe for 24 GB VRAM with AMP (~3-4 GB usage)
+  num_workers: 8
+  lr: 0.01
+  epochs: 30
+  optimizer: sgd
+  weight_decay: 0.001
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/tsm_from_scratch.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: true         # ~15% extra speedup; .pt portability unaffected (state_dict is always uncompiled)
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true

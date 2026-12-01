@@ -1,0 +1,64 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v8b — "Full pretrain_v2 + attn_pool head + fresh seed"
+#
+# From the FINAL best checkpoint of pretrain_v2 (800 ep, mask_ratio=0.90).
+# Uses attention-pool head instead of Perceiver → different aggregation bias.
+# Seed=44 gives a different train/val split from v8 (seed=42) → additional
+# ensemble diversity.
+#
+# Differences vs v8:
+#   - attn_pool head instead of Perceiver (like v7b)
+#   - layer_decay=0.80 (slightly softer LLRD to compensate lighter head)
+#   - seed=44 (different train/val split)
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.05
+  dropout_rate: 0.1
+  num_frozen_layers: 0
+  use_divided_st: true
+  use_perceiver_head: false
+  use_attn_pool: true
+  use_pair_aux: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain_v2.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 40
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  layer_decay: 0.80               # slightly softer LLRD for lighter head
+  checkpoint_path: ../checkpoints/video_mae_b_v8b.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.00005
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  seed: 44                          # different train/val split from v8 (seed=42)
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true
+  use_rand_augment: true
+  rand_augment_n: 2
+  rand_augment_m: 9
+  use_random_erasing: true
+  random_erasing_p: 0.25

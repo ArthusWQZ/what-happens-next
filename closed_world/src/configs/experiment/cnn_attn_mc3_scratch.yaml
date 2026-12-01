@@ -1,0 +1,35 @@
+# @package _global_
+# Track A: MC3-18 (3D mixed convs, T preserved) + Temporal Self-Attention, from scratch.
+# MC3 preserves the temporal dimension through all 4 residual stages (verified),
+# so each frame gets a 3D-context-enriched feature before the attention head.
+# More params than ResNet18 (12M backbone vs 11M) but stronger motion features.
+defaults:
+  - override /model: cnn_temporal_attn
+
+model:
+  pretrained: false
+  backbone: mc3_18
+  dropout: 0.1
+
+training:
+  batch_size: 128
+  num_workers: 8
+  lr: 0.01
+  weight_decay: 0.001
+  epochs: 80
+  optimizer: sgd
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/cnn_attn_mc3_scratch.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

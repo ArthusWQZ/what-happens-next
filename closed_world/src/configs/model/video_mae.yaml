@@ -1,0 +1,25 @@
+# @package _global_
+# VideoMAE ViT-Small encoder for fine-tuning.
+# For pre-training, experiment/video_mae_pretrain.yaml adds the decoder params on top.
+model:
+  name: video_mae
+  pretrained: false
+  num_classes: 33
+  d_model: 384
+  nhead: 6
+  num_encoder_layers: 12
+  dropout_rate: 0.0
+  drop_path_rate: 0.1
+  attn_dropout: 0.0
+  num_frozen_layers: 0
+  # Pooling head (mutually exclusive; perceiver_head takes priority over attn_pool).
+  use_attn_pool: false        # lightweight single-query attention pooling
+  use_perceiver_head: false   # exp4a full-token Perceiver (cross-attn + 4 self-attn layers)
+  num_perceiver_queries: 8    # number of learned query vectors
+  num_perceiver_layers: 4     # self-attention layers on queries after cross-attention
+  # Divided space-time attention (TimeSformer DST): alternates spatial/temporal blocks.
+  use_divided_st: false
+  # Direction auxiliary loss: binary head for SSv2 mirror-class pairs (018↔019).
+  use_pair_aux: false
+  # Path to VideoMAEPretrainer checkpoint from pretrain.py. Set before fine-tuning.
+  pretrain_checkpoint: null

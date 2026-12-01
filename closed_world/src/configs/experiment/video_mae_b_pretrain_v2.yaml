@@ -1,0 +1,50 @@
+# @package _global_
+# VideoMAE ViT-B/16 self-supervised pre-training — v2.
+#
+# Differences vs `vit_b_pretrain.yaml`:
+#   - Pre-train data = train + val + test (~30% more videos; no label leakage,
+#     reconstruction loss is self-supervised).
+#   - mask_ratio 0.75 -> 0.90 (per VideoMAE paper for SSv2: harder pretext task -> richer features).
+#   - epochs 400 -> 800, warmup 40 -> 80 (kept at 10% of total).
+#   - checkpoint_path NEW (../checkpoints/video_mae_b_pretrain_v2.pt) so we don't
+#     overwrite the existing video_mae_b_pretrain.pt.
+#
+# Expected wall-time on a single A5000: ~60-100 h (5-8 min/epoch x 800 epochs).
+# Resume checkpoint every 10 epochs.
+defaults:
+  - override /model: video_mae
+
+model:
+  name: video_mae_pretrain
+  mask_ratio: 0.90
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  d_decoder: 384
+  num_decoder_layers: 4
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 1.5e-4
+  epochs: 800
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 80
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/video_mae_b_pretrain_v2.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  resume: false
+  save_every: 10
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: false
+  use_class_weights: false
+  pretrain_use_val: true        # include val_dir in pretrain (no labels used)
+  pretrain_use_test: true       # include test_dir (unlabeled video folders)

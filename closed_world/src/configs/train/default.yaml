@@ -1,0 +1,39 @@
+# @package _global_
+training:
+  batch_size: 8
+  lr: 0.0001
+  epochs: 5
+  num_workers: 2
+  # Where to save the best checkpoint (by validation accuracy)
+  checkpoint_path: ../checkpoints/best_model.pt
+  device: cuda
+
+  # Optimizer / scheduler (defaults preserve existing Adam behaviour)
+  optimizer: adam       # adam | sgd
+  weight_decay: 0.0
+  scheduler: null       # null | cosine  (cosine annealing with optional warmup)
+  warmup_epochs: 0
+  grad_clip: null       # max gradient norm (float), null = disabled
+
+  # GPU acceleration (all off by default; enable for CUDA training)
+  use_amp: false            # Automatic Mixed Precision (float16 Tensor Cores)
+  compile: false            # torch.compile — ~10-30% speedup, ~30-60s startup cost
+  persistent_workers: false # Keep DataLoader workers alive between epochs
+  prefetch_factor: 2        # Batches to prefetch per worker (requires num_workers > 0)
+
+  # Regularization (all off by default)
+  label_smoothing: 0.0  # CrossEntropyLoss smoothing; 0.1 recommended with use_class_weights
+
+  # Stochastic Weight Averaging (off by default)
+  # Averages model weights over the last (1 - swa_start_fraction) of training epochs,
+  # then re-estimates BatchNorm statistics. Finds flatter minima → better generalization.
+  # NOTE: MixUp is intentionally absent — it hurts on SSv2 (destroys temporal key patterns).
+  use_swa: false
+  swa_start_fraction: 0.75  # start SWA after this fraction of total epochs
+  swa_lr: 0.0005            # constant LR during SWA phase (cosine schedule is paused)
+
+  # Resume training (off by default)
+  resume: false          # Load *_resume.pt next to checkpoint_path and continue training
+
+  # Test-time augmentation (inference only — evaluate.py and create_submission.py)
+  use_tta: false         # 3-crop × H-flip = 6 views, averaged softmax probabilities

@@ -1,0 +1,64 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v6 — "Max regularisation / slow learner"
+#
+# Addresses the shared overfitting pattern across v1/v2/v3 and the observation that
+# v3 (softer LLRD 0.85) is converging the most slowly but most healthily.
+#
+# This config pushes regularisation further:
+#   - Lower LR (2e-4): slower updates reduce memorisation speed
+#   - Higher label smoothing (0.2): penalises overconfident predictions more
+#   - Higher dropout/drop_path (0.2): stronger stochastic regularisation
+#   - Earlier SWA (swa_start_fraction=0.5): collects more weight-averaged checkpoints,
+#     improving generalisation beyond what a single checkpoint can achieve
+#   - Attention pooling head (use_attn_pool) instead of perceiver: single-query
+#     attention is a simpler aggregation — fewer new parameters to overfit
+#   - Moderate LLRD (0.80): between v1's 0.75 and v3's 0.85
+#
+# The combination produces a model with very different decision confidence patterns
+# from v1/v4 (perceiver) → useful for ensemble diversity.
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.2             # higher stochastic depth
+  attn_dropout: 0.2
+  dropout_rate: 0.2
+  num_frozen_layers: 0
+  use_divided_st: true
+  use_perceiver_head: false
+  use_attn_pool: true             # simpler head: fewer params → less head overfitting
+  use_pair_aux: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 2.0e-4                      # lower LR: slower, more regularised updates
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.1               # stronger weight decay
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.80
+  checkpoint_path: ../checkpoints/video_mae_b_v6.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.2            # stronger label smoothing
+  use_swa: true
+  swa_start_fraction: 0.5         # SWA starts at ep 50 → more averaging epochs
+  swa_lr: 0.00005
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

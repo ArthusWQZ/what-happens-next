@@ -1,0 +1,60 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning — sidecar run from v2 architecture.
+#
+# Sidecar = train on train + val combined (all labelled data).
+# Uses the same architecture and recipe as video_mae_b_finetune_v2 (plain full-
+# attention ViT-B + mean pooling, the best individual model at 45.72% val).
+#
+# Key differences from v2:
+#   - sidecar_use_val: true  → train_samples = train_dir + val_dir
+#   - Val metric is inflated (val data is in training); treat as a sanity curve,
+#     not a model-selection signal.  Use the SWA checkpoint unconditionally.
+#   - Fixed 100 epochs matches v2; SWA from ep 75 still accumulates 25 checkpoints.
+#
+# Checkpoint written to checkpoints/video_mae_b_sidecar_v2.pt.
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.1
+  dropout_rate: 0.1
+  use_divided_st: false
+  use_perceiver_head: false
+  use_pair_aux: false
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae_b_sidecar_v2.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0001
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true      # load val_dir separately (required for sidecar)
+  sidecar_use_val: true       # append val_dir samples to training set

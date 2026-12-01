@@ -1,0 +1,60 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning — exp4a recipe (Track A).
+# Run AFTER vit_b_pretrain completes (saves to video_mae_b_pretrain.pt).
+#
+#   cd src && python train.py experiment=video_mae_b_finetune
+#
+# Three exp4a improvements over the baseline ViT-S finetune:
+#   1. Divided space-time attention: encoder blocks alternate spatial/temporal attention.
+#      Warm-starts from ViT-B pretrained weights (same QKV structure, different pattern).
+#   2. Full-token Perceiver head: 8 learned queries cross-attend to all 392 tokens,
+#      then 4 self-attention layers refine them before mean-pooling → classifier.
+#   3. Pair-direction auxiliary loss (weight=0.3): binary head for SSv2 direction pairs
+#      (class 018 "pulling left→right" ↔ 019 "pulling right→left").
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.1
+  dropout_rate: 0.1
+  use_divided_st: true
+  use_perceiver_head: true
+  num_perceiver_queries: 8
+  num_perceiver_layers: 4
+  use_pair_aux: true
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae_b.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0001
+  use_tta: true
+  aux_loss_weight: 0.3
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

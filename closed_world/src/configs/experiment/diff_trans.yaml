@@ -1,0 +1,39 @@
+# @package _global_
+# Track A: DiffTransNet — pixel-difference two-stream + Temporal Transformer.
+# Direction-sensitive motion features from epoch 1 + full temporal attention.
+#
+# Optimizer note: ResNet18 dominates (11.7/16M params). SGD momentum with lr=0.01
+# trains the backbone 10x faster than Adam lr=0.001, matching the proven tsm_r18
+# recipe. The Transformer head also trains fine with SGD given pre-norm stability.
+defaults:
+  - override /model: diff_trans
+
+training:
+  batch_size: 96
+  num_workers: 8
+  lr: 0.01
+  epochs: 100
+  optimizer: sgd
+  weight_decay: 0.001
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/diff_trans.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false        # disabled: torch.compile + Transformer can be unstable from scratch
+  label_smoothing: 0.1
+  use_swa: true
+  swa_lr: 0.0005
+  use_tta: true
+
+model:
+  dropout_rate: 0.5
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

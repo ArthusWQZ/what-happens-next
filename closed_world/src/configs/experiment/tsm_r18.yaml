@@ -1,0 +1,38 @@
+# @package _global_
+# Track A: TSMResNet18 + Temporal Difference Attention, trained from scratch.
+# Parallel experiment to tsm_v2 (ResNet50): smaller model, faster convergence per epoch.
+# ResNet18 has 512-dim features (vs 2048 for ResNet50); TDA bottleneck mid=32 (512//16).
+defaults:
+  - override /model: tsm_resnet
+
+model:
+  backbone: resnet18
+  use_tda: true
+  dropout_rate: 0.5
+
+training:
+  batch_size: 128         # ResNet18+TDA+AMP is lightweight; can push larger batch
+  num_workers: 8
+  lr: 0.01
+  epochs: 100
+  optimizer: sgd
+  weight_decay: 0.001
+  scheduler: cosine
+  warmup_epochs: 5        # smaller model needs less warmup
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/tsm_r18.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: true
+  label_smoothing: 0.1
+  use_swa: true
+  swa_lr: 0.0005
+  use_tta: true
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

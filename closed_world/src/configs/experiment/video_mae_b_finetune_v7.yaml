@@ -1,0 +1,67 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v7 — "New pretrain + strong aug"
+#
+# First fine-tune on the improved pretrain_v2 backbone:
+#   - Pretrained on train+val+test (58 651 videos, +30% vs v1 pretrain)
+#   - mask_ratio=0.90 (harder pretext), 800 epochs
+#
+# Key differences vs v1–v6:
+#   - Uses video_mae_b_pretrain_v2.pt instead of video_mae_b_pretrain.pt
+#   - RandAugment(n=2, m=9) clip-consistent — stronger policy-based aug
+#   - RandomErasing(p=0.25) clip-consistent — forces spatial robustness
+#   - 40 epochs only (v1–v6 all overfit by ep 50; cosine + SWA from ep 30)
+#   - Lower attn_dropout (0.05): RandAugment does the heavy lifting now
+#   - Otherwise mirrors v3 recipe (LLRD=0.75, drop_path=0.1, perceiver head)
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.05              # reduced: RandAugment provides sufficient regularisation
+  dropout_rate: 0.1
+  num_frozen_layers: 0
+  use_divided_st: true
+  use_perceiver_head: true
+  num_perceiver_queries: 16
+  num_perceiver_layers: 4
+  use_pair_aux: false
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain_v2.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 40
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  layer_decay: 0.75               # LLRD: outer layers learn faster
+  checkpoint_path: ../checkpoints/video_mae_b_v7.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75        # SWA from ep 30/40
+  swa_lr: 0.00005
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true
+  use_rand_augment: true
+  rand_augment_n: 2
+  rand_augment_m: 9
+  use_random_erasing: true
+  random_erasing_p: 0.25

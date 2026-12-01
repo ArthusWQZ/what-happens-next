@@ -1,0 +1,15 @@
+# @package _global_
+# CNN backbone + Transformer encoder over T frame tokens.
+# backbone options: resnet18, resnet34  (2D, per-frame → attention)
+#                   mc3_18              (3D mixed, T preserved → attention)
+#                   r2plus1d_18         (3D factorised, T collapses → direct classify)
+model:
+  name: cnn_temporal_attn
+  pretrained: false
+  num_classes: ${num_classes}
+  backbone: resnet18
+  d_model: 512
+  nhead: 8
+  num_transformer_layers: 2
+  dim_feedforward: 1024
+  dropout: 0.1

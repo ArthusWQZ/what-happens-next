@@ -1,0 +1,10 @@
+# @package _global_
+# TSM on ResNet-18 or ResNet-50 with optional Temporal Difference Attention.
+model:
+  name: tsm_resnet
+  pretrained: false
+  num_classes: ${num_classes}
+  fold_div: 8         # 1/fold_div channels shifted each direction (keep 8 for both backbones)
+  backbone: resnet18  # resnet18 | resnet50
+  use_tda: false      # Temporal Difference Attention: motion-aware pooling (TDN-lite)
+  dropout_rate: 0.0  # dropout before classifier; 0.0 = disabled

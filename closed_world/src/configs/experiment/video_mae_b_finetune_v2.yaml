@@ -1,0 +1,50 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning — architectural ablation variant (Track A).
+# Same training recipe as video_mae_b_finetune but WITHOUT divided-ST attention,
+# perceiver head, and pair-aux loss. Uses plain full-attention + mean pooling.
+# Purpose: isolate the gain from architectural complexity vs base ViT fine-tuning.
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.1
+  dropout_rate: 0.1
+  use_divided_st: false
+  use_perceiver_head: false
+  use_pair_aux: false
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae_b_v2.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0001
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

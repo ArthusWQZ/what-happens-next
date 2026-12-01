@@ -1,0 +1,58 @@
+# @package _global_
+# VideoMAE ViT-B fine-tuning v4 — "Stanislas replication"
+#
+# Addresses v1 limits:
+#   1. use_pair_aux removed  → no 2× compute overhead; ~2× faster per epoch
+#   2. num_perceiver_queries 8→16 → head capacity matches Stanislas' exp4a (0.4971 val)
+#   3. num_perceiver_layers kept at 4 → same depth as v1
+#
+# v1 already established that divided_st + perceiver are beneficial.  This config
+# keeps those and removes the one costly component (pair_aux) that v2 showed wasn't
+# essential for high accuracy.  Expected: faster convergence, higher peak val acc.
+defaults:
+  - override /model: video_mae
+
+model:
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  drop_path_rate: 0.1
+  attn_dropout: 0.1
+  dropout_rate: 0.1
+  use_divided_st: true
+  use_perceiver_head: true
+  num_perceiver_queries: 16       # 8→16: doubled head capacity (Stanislas uses 16)
+  num_perceiver_layers: 4
+  use_pair_aux: false             # removed: ~2× speedup; v2 showed it's not needed for accuracy
+  use_attn_pool: false
+  pretrain_checkpoint: ../checkpoints/video_mae_b_pretrain.pt
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 5.0e-4
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 10
+  grad_clip: 1.0
+  layer_decay: 0.75
+  checkpoint_path: ../checkpoints/video_mae_b_v4.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.75
+  swa_lr: 0.0001
+  use_tta: true
+  aux_loss_weight: 0.0
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true
+  use_external_val: true

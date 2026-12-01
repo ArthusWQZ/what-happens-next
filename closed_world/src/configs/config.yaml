@@ -1,0 +1,22 @@
+# Main Hydra config: composes model, data, train, and experiment bundle.
+# Run from `src/`:  python train.py experiment=cnn_lstm
+defaults:
+  - model: cnn_baseline
+  - data: default
+  - train: default
+  - experiment: baseline_from_scratch
+  - _self_
+
+# Optional: where Hydra stores run outputs (checkpoints printed in train.py)
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false   # keep relative paths (../checkpoints, data_root) relative to src/
+
+num_classes: 33
+
+# Root of the extracted dataset (expects train/, val/ and test/ inside).
+# Relative paths are resolved from src/. Override with the SSV2_DATA_ROOT
+# environment variable or on the command line: data_root=/path/to/data
+data_root: ${oc.env:SSV2_DATA_ROOT,../../data}

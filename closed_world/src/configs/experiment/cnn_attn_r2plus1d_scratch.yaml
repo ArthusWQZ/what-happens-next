@@ -1,0 +1,37 @@
+# @package _global_
+# Track A: R2+1D-18 (factorised 3D, strongest motion features) from scratch.
+# For T=4, temporal dimension collapses to 1 by layer3, so temporal modelling
+# is fully done inside the backbone — no separate attention head is used.
+# R2+1D-18: 31M params; use strong regularisation and longer training.
+defaults:
+  - override /model: cnn_temporal_attn
+
+model:
+  pretrained: false
+  backbone: r2plus1d_18
+  dropout: 0.2
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 0.01
+  weight_decay: 0.005
+  epochs: 50
+  optimizer: sgd
+  scheduler: cosine
+  warmup_epochs: 5
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/cnn_attn_r2plus1d_scratch.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  label_smoothing: 0.1
+  use_swa: true
+  swa_start_fraction: 0.6
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: true
+  use_class_weights: true

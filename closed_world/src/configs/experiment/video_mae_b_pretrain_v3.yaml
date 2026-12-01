@@ -1,0 +1,52 @@
+# @package _global_
+# VideoMAE ViT-B/16 self-supervised pre-training — v3.
+#
+# Identical to video_mae_b_pretrain_v2 EXCEPT mask_ratio: 0.90 -> 0.75.
+# Running in parallel on a separate machine to compare empirically whether
+# the harder masking (v2) or the standard masking (v3) yields better fine-tune
+# accuracy on our 4-frame, 33-class dataset.
+#
+# Checkpoints:
+#   ../checkpoints/video_mae_b_pretrain_v3.pt        (best loss)
+#   ../checkpoints/video_mae_b_pretrain_v3_resume.pt (latest, for resuming)
+#
+# Does NOT touch:
+#   ../checkpoints/video_mae_b_pretrain.pt           (v1 — original 400-epoch run)
+#   ../checkpoints/video_mae_b_pretrain_v2.pt        (v2 — mask=0.90, running in parallel)
+defaults:
+  - override /model: video_mae
+
+model:
+  name: video_mae_pretrain
+  mask_ratio: 0.75
+  d_model: 768
+  nhead: 12
+  num_encoder_layers: 12
+  d_decoder: 384
+  num_decoder_layers: 4
+
+training:
+  batch_size: 64
+  num_workers: 8
+  lr: 1.5e-4
+  epochs: 800
+  optimizer: adamw
+  weight_decay: 0.05
+  scheduler: cosine
+  warmup_epochs: 80
+  grad_clip: 1.0
+  checkpoint_path: ../checkpoints/video_mae_b_pretrain_v3.pt
+  use_amp: true
+  persistent_workers: true
+  prefetch_factor: 4
+  compile: false
+  resume: false
+  save_every: 10
+
+dataset:
+  use_random_crop: true
+  use_color_jitter: true
+  use_label_aware_flip: false
+  use_class_weights: false
+  pretrain_use_val: true        # include val_dir in pretrain (no labels used)
+  pretrain_use_test: true       # include test_dir (unlabeled video folders)
