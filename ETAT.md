@@ -35,7 +35,15 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   la synchronisation des gradients domine ; logs de mai : 4 machines ViT-S ≈ 1 machine ViT-B).
 - **Uniquement les RTX 3090** (machines à noms de poissons), demande du développeur.
 - **6 machines au maximum en même temps** (demande du développeur pour la journée) : deux passes
-  de 6 runs. Chaque machine enchaîne ses deux runs (file par machine dans `jobs.tsv`).
+  de 6 runs. File globale dans l'ordre de `jobs.tsv` (colonne hôte = machine préférée).
+- **Pool de machines** (`closed_world/scripts/exp2x2/hosts.txt`) : les 6 principales (anchois,
+  brochet, carrelet, mulet, piranha, truite), puis des machines de rab (lieu, raie, barbeau,
+  silure, gardon), toutes avec venv + données dans `/Data/arthus.wauquiez`. Un job part sur sa
+  machine préférée si elle est libre, sinon sur la première machine libre du pool (libre =
+  venv + données présents, aucun job à nous, GPU à ≤ 20 % et < 2 Go). La machine réelle d'un job
+  est dans `~/.local/state/exp2x2/host_<job>`.
+- Si un job attend une machine depuis 40 min alors que moins de 6 runs tournent : agent
+  (incident `nohost_*`) chargé de trouver d'autres 3090 libres.
 - Checkpoints finaux sur NFS (`closed_world/checkpoints/`, quota 30 Go, ~18 Go déjà pris par
   l'ancien projet) ; états de reprise (gros) sur le disque local `/Data/arthus.wauquiez/resume`.
 - Les GPU du labo ont une limite de puissance qui varie (130 W vu à 18h le 2/12 juste après un
@@ -84,7 +92,7 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
 
 ## Règles pour l'agent
 
-1. Uniquement des RTX 3090 (noms de poissons), jamais plus de 6 runs à la fois. Ne pas toucher
+1. Uniquement des RTX 3090 (noms de poissons), jamais plus de 6 runs à la fois (`MAX_PARALLEL`). Ne pas toucher
    aux processus des autres utilisateurs ; éviter une machine dont le GPU est déjà occupé.
 2. Ne pas changer la recette ou le protocole. Si une correction est indispensable (OOM, NaN,
    bug), la plus petite possible, appliquée à toutes les cellules concernées, et notée ici.
@@ -101,6 +109,17 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   état dans `~/.local/state/exp2x2/`), le corriger (relancer, reprendre, déplacer le job), puis
   remettre l'état cohérent (`status_<job>` à `running` si relancé ; supprimer le fichier
   `escalated_<clé>` une fois résolu pour réarmer l'alerte). Notifier le résultat en une ligne.
+  - `nohost_*` (pas assez de machines libres) : sonder les machines à noms de poissons (RTX 3090
+    seulement, vérifier `nvidia-smi`) pour trouver des GPU inoccupés avec ≥ 15 Go libres sur
+    `/Data`. Y copier venv et données depuis une machine installée :
+    `rsync -a arthus.wauquiez@brochet.polytechnique.fr:/Data/arthus.wauquiez/{venv,data} /Data/arthus.wauquiez/`
+    (lancé sur la machine cible ; le chemin du venv doit rester identique). Vérifier
+    `venv/bin/python -c "import torch, hydra"`, puis ajouter la machine à la fin de `hosts.txt` :
+    l'orchestrateur lancera lui-même les jobs en attente. Ne pas lancer les jobs à la main. Si
+    aucune machine n'est libre, ne rien faire de plus que noter dans le journal (l'orchestrateur
+    réessaie, une alerte au plus toutes les 4 h).
+  - Un état de reprise est local à sa machine (`/Data/arthus.wauquiez/resume`) : un job déjà
+    commencé ne change de machine qu'en copiant ce fichier, sinon il repart de zéro.
 - **check** : vérifier `summary.txt` et la cohérence des courbes (val acc qui monte, pas de NaN,
   vitesse normale : ~2,3 min/époque pré-entraînement, ~5–7 min/époque fine-tune), que le timer
   tourne (`systemctl --user list-timers`). Agir seulement si quelque chose cloche. Pas de
@@ -148,3 +167,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   `/Data/arthus.wauquiez/smoke/`) : sans danger, hors `jobs.tsv`, se termine de lui-même en quelques
   minutes, bien avant que brochet ne soit nécessaire ; non touché.
   Quota NFS : 20,4/30,7 Go — marge confortable. Rien à notifier (pas de problème non résolu).
+- 2026-12-02 18:23 UTC : pool de machines (hosts.txt, 6 principales + 5 de rab), file globale limitée à 6 runs, alerte nohost si moins de 6 machines libres.

@@ -4,9 +4,13 @@
 # Claude is only called (claude_agent.sh) when something needs a decision.
 #
 # Rules
-#   - jobs.tsv lists the jobs. A job starts when the pre-training is done (pass >= 1)
-#     and every earlier job on the same host is done: one job per machine at most,
-#     so never more than 6 machines in use.
+#   - jobs.tsv lists the jobs in queue order, with a preferred host. A fine-tune
+#     (pass >= 1) starts once the pre-training is done, on its preferred host if free,
+#     otherwise on the first free machine of hosts.txt (6 primaries, then spares).
+#     One job per machine, never more than MAX_PARALLEL (6) jobs at once.
+#     "Free" = data + venv installed, no job of ours, GPU idle (util <= 20 %, mem < 2 GB).
+#   - A job waits for a machine while fewer than 6 run, for 40 min: Claude agent
+#     (incident) to find, provision and add more free 3090s to hosts.txt.
 #   - Process gone without an exit code (machine rebooted): relaunch with
 #     training.resume=true, automatically, up to MAX_RESTARTS times.
 #   - Non-zero exit, NaN loss, log silent for 45 min, host down for 40 min:
@@ -29,7 +33,9 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=10 -o Serv
 MAX_RESTARTS=6
 STALE_S=2700
 DOWN_S=2400
-GATEWAYS="gardon anchois brochet carrelet mulet piranha truite lieu saumon sole"
+MAX_PARALLEL=6
+POOL=$(grep -vE '^\s*(#|$)' "$DIR/hosts.txt")
+GATEWAYS="$POOL"
 
 exec 9>"$ST/lock"; flock -n 9 || exit 0
 [ -f "$ST/paused" ] && exit 0
@@ -81,43 +87,40 @@ for n in ${names[*]}; do
 done")
 for n in "${names[@]}"; do echo "$n|$(status "$n")|${HOST[$n]}|${LAST[$n]:-}"; done > "$ST/summary.txt"
 
-launch() { # name -> 0 launched, 1 skipped (GPU busy with another job)
-  local n=$1 h=${HOST[$1]} r extra=""
+hostof() { cat "$ST/host_$1" 2>/dev/null || echo "${HOST[$1]}"; }
+host_free() { # host -> 0 if usable for a new job
+  local h=$1 m
+  for m in "${names[@]}"; do
+    [ "$(status "$m")" = running ] && [ "$(hostof "$m")" = "$h" ] && return 1
+  done
+  rssh "$h" "test -x /Data/$U/venv/bin/python && test -d /Data/$U/data/train && nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits | awk -F', ' '{exit (\$1<=20 && \$2<2000)?0:1}'" 2>/dev/null
+}
+launch() { # name host -> 0 launched
+  local n=$1 h=$2 r extra=""
   r=$(cat "$ST/restarts_$n" 2>/dev/null || echo 0)
   (( r > 0 )) && extra=" training.resume=true"
-  if ! rssh "$h" "test -x /Data/$U/venv/bin/python && test -d /Data/$U/data/train"; then
-    escalate "noenv_${n}_$h" "$n : données ou environnement absents sur $h"
-    return 1
-  fi
-  if ! rssh "$h" "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | awk '{exit (\$1>20)?0:1}'"; then
-    log "$n : GPU occupé par un autre job sur $h, lancement reporté"
-    return 1
-  fi
   rssh "$h" "tmux kill-session -t $n 2>/dev/null; tmux new -d -s $n 'bash $LAB_REPO/closed_world/scripts/exp2x2/run_job.sh $n ${ARGS[$n]}$extra'" \
-    && { setstatus "$n" running; date +%s > "$ST/started_$n"; rm -f "$ST/blocked_since_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
+    && { echo "$h" > "$ST/host_$n"; setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
   return 1
 }
 
 pretrain_done=0; [ "$(status pretrain_v1)" = done ] && pretrain_done=1
 
+nrun=0; for n in "${names[@]}"; do [ "$(status "$n")" = running ] && nrun=$((nrun+1)); done
+tried=""; waiting=0
 for n in "${names[@]}"; do
-  st=$(status "$n"); h=${HOST[$n]}
+  st=$(status "$n"); h=$(hostof "$n")
   case $st in
     pending)
       (( ${PASS[$n]} >= 1 && pretrain_done == 0 )) && continue
-      ok=1
-      for m in "${names[@]}"; do
-        [ "$m" = "$n" ] && break
-        [ "${HOST[$m]}" = "$h" ] && [ "$(status "$m")" != done ] && ok=0
+      (( nrun >= MAX_PARALLEL )) && continue
+      placed=0
+      for c in ${HOST[$n]} $POOL; do
+        [[ " $tried " == *" $c "* ]] && continue
+        tried="$tried $c "
+        if host_free "$c"; then launch "$n" "$c" && { placed=1; nrun=$((nrun+1)); }; break; fi
       done
-      if (( ok )); then
-        if launch "$n"; then
-          :
-        else
-          first=$(cat "$ST/blocked_since_$n" 2>/dev/null || { date +%s | tee "$ST/blocked_since_$n"; })
-          (( $(date +%s) - first > DOWN_S )) && escalate "blocked_$n" "$n : GPU de $h occupé par un autre job depuis 40 min, lancement bloqué"
-        fi
-      fi
+      (( placed )) || waiting=1
       ;;
     running)
       e=${EXIT[$n]:--}
@@ -140,7 +143,7 @@ for n in "${names[@]}"; do
           if (( r > MAX_RESTARTS )); then
             setstatus "$n" failed; escalate "restarts_$n" "$n a dû être relancé plus de $MAX_RESTARTS fois sur $h"
           else
-            log "$n died on $h without exit code, relaunching with resume (#$r)"; launch "$n"
+            log "$n died on $h without exit code, relaunching with resume (#$r)"; launch "$n" "$h"
           fi
         elif (( ${AGE[$n]:--1} > STALE_S )); then
           escalate "stale_${n}_$(cat "$ST/started_$n")" "$n : journal muet depuis $(( ${AGE[$n]} / 60 )) min sur $h"
@@ -152,6 +155,16 @@ for n in "${names[@]}"; do
       ;;
   esac
 done
+
+# --- not enough free machines -----------------------------------------------------------
+if (( waiting )); then
+  first=$(cat "$ST/nohost_since" 2>/dev/null || { date +%s | tee "$ST/nohost_since"; })
+  if (( $(date +%s) - first > DOWN_S )); then
+    escalate "nohost_$(( $(date +%s) / 14400 ))" "seulement $nrun runs en cours sur $MAX_PARALLEL : aucune machine libre dans hosts.txt depuis 40 min. Chercher d'autres RTX 3090 libres (noms de poissons), y installer venv + données, les ajouter à hosts.txt"
+  fi
+else
+  rm -f "$ST/nohost_since"
+fi
 
 # --- milestones ------------------------------------------------------------------------
 all_done() { for n in "${names[@]}"; do [ "${PASS[$n]}" -le "$1" ] && [ "$(status "$n")" != done ] && return 1; done; return 0; }
