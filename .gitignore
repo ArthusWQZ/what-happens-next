@@ -7,8 +7,8 @@ venv/
 .env
 
 # Data, weights and run artefacts (never committed)
-data/
-processed_data/
+/data/
+/processed_data/
 checkpoints/
 submissions/
 logs/

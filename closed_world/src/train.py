@@ -256,6 +256,9 @@ def _build_scheduler(
     raise ValueError(f"Unknown scheduler: {scheduler_name}")
 
 
+AMP_DTYPE = torch.float16  # set from the config in main()
+
+
 def train_one_epoch(
     model: nn.Module,
     data_loader: DataLoader,
@@ -280,7 +283,7 @@ def train_one_epoch(
         labels = labels.to(device, non_blocking=True)
 
         optimizer.zero_grad()
-        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+        with torch.autocast(device_type=device.type, dtype=AMP_DTYPE, enabled=use_amp):
             logits = model(video_batch)
             loss = loss_fn(logits, labels)
             if _has_aux:
@@ -339,7 +342,7 @@ def evaluate_epoch(
         video_batch = video_batch.to(device, non_blocking=True)
         labels = labels.to(device, non_blocking=True)
 
-        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+        with torch.autocast(device_type=device.type, dtype=AMP_DTYPE, enabled=use_amp):
             logits = model(video_batch)
             loss = loss_fn(logits, labels)
 
@@ -505,6 +508,11 @@ def main(cfg: DictConfig) -> None:
     # building the model (needed for the pretrain-checkpoint skip below).
     checkpoint_path = Path(cfg.training.checkpoint_path).resolve()
     resume_checkpoint_path = checkpoint_path.with_name(checkpoint_path.stem + "_resume.pt")
+    # training.resume_dir: keep the large resume state (model + optimizer + SWA) elsewhere,
+    # e.g. on a local disk, when the checkpoint folder has a small quota.
+    if cfg.training.get("resume_dir"):
+        resume_checkpoint_path = Path(str(cfg.training.resume_dir)) / resume_checkpoint_path.name
+        resume_checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
     _will_resume = bool(cfg.training.get("resume", False)) and resume_checkpoint_path.exists()
 
     # When resuming, the full model state (including encoder weights) comes from
@@ -530,7 +538,13 @@ def main(cfg: DictConfig) -> None:
     raw_model = _unwrap(model)
 
     use_amp = bool(cfg.training.get("use_amp", False)) and device.type == "cuda"
-    scaler: Optional[torch.amp.GradScaler] = torch.amp.GradScaler("cuda") if use_amp else None
+    # training.amp_dtype: "float16" (default, the original recipe) or "bfloat16".
+    # bf16 has the range of fp32, so it needs no loss scaling and does not overflow to NaN.
+    global AMP_DTYPE
+    AMP_DTYPE = torch.bfloat16 if str(cfg.training.get("amp_dtype", "float16")) == "bfloat16" else torch.float16
+    scaler: Optional[torch.amp.GradScaler] = (
+        torch.amp.GradScaler("cuda", enabled=AMP_DTYPE == torch.float16) if use_amp else None
+    )
     grad_clip_val = cfg.training.get("grad_clip")
     grad_clip: Optional[float] = float(grad_clip_val) if grad_clip_val is not None else None
 

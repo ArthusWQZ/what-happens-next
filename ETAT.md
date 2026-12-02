@@ -1,0 +1,129 @@
+# ETAT — expérience 2×2 : type d'attention × tête de pooling
+
+Ce fichier est le point d'entrée de toute session (humaine ou agent) sur l'expérience.
+Le développeur (Arthus) est absent jusqu'au ~4 décembre 2026 au soir : l'expérience
+tourne en autonomie. Heures ci-dessous en heure de Paris (gaia est en UTC).
+
+## Objectif
+
+Isoler l'effet du type d'attention et de la tête de pooling dans le fine-tuning VideoMAE
+ViT-B (track Closed World), par un plan factoriel 2×2 :
+
+| Cellule | Attention | Tête | Config |
+|---|---|---|---|
+| A | plain | mean pool | `exp2x2_A` |
+| B | divided space-time (DST) | mean pool | `exp2x2_B` |
+| C | plain | Perceiver (8 requêtes) | `exp2x2_C` |
+| D | DST | Perceiver (8 requêtes) | `exp2x2_D` |
+
+- **Backbone :** v1 re-pré-entraîné (masque 0,75, 400 époques, clips d'entraînement seuls,
+  config `vit_b_pretrain`). L'original était perdu.
+- **Recette G1** (celle de `video_mae_b_finetune_v2`) : AdamW lr 5e-4, wd 0,05, batch 64,
+  100 époques, warm-up 10, cosine, clip 1,0, LLRD 0,75, DropPath 0,1, attention dropout 0,1,
+  label smoothing 0,1, CE pondérée (027 à 0), RRC 0,7–1,0 + colour jitter + flip label-aware,
+  pas de perte auxiliaire, aucun bloc gelé, SWA sur les derniers 25 % à lr 1e-4.
+  Seul écart : **bf16** au lieu de fp16 (`training.amp_dtype: bfloat16`), car l'ancien run G1
+  avait fini en NaN.
+- **3 graines par cellule** (`dataset.seed` = 1, 2, 3) → 12 runs. Rapporter moyenne et étendue
+  par cellule, effets principaux et interaction (D−C)−(B−A).
+- **Mesure secondaire :** débit et mémoire plain vs DST à 392 et 1 568 tokens
+  (`closed_world/src/bench_attention.py`).
+
+## Décisions (et pourquoi)
+
+- Pré-entraînement sur **un seul GPU** : le DDP multi-machines n'accélérait rien (réseau 1 Gb/s,
+  la synchronisation des gradients domine ; logs de mai : 4 machines ViT-S ≈ 1 machine ViT-B).
+- **Uniquement les RTX 3090** (machines à noms de poissons), demande du développeur.
+- **6 machines au maximum en même temps** (demande du développeur pour la journée) : deux passes
+  de 6 runs. Chaque machine enchaîne ses deux runs (file par machine dans `jobs.tsv`).
+- Checkpoints finaux sur NFS (`closed_world/checkpoints/`, quota 30 Go, ~18 Go déjà pris par
+  l'ancien projet) ; états de reprise (gros) sur le disque local `/Data/arthus.wauquiez/resume`.
+- Les GPU du labo ont une limite de puissance qui varie (130 W vu à 18h le 2/12 juste après un
+  redémarrage, 200 W ensuite). À 200 W : 2,3 min/époque de pré-entraînement, comme en mai.
+
+## Planning prévu
+
+| Étape | Machines | Début | Fin prévue |
+|---|---|---|---|
+| Pré-entraînement v1 | anchois | 2/12 ~18h25 | 3/12 ~10h–12h |
+| Passe 1 : A_s1 B_s1 C_s1 D_s1 C_s2 D_s2 | 6 | dès la fin du pré-entraînement | +8 à 12 h |
+| Passe 2 : A_s2 B_s2 A_s3 B_s3 C_s3 D_s3 | 6 (mêmes machines) | au fil de l'eau | 4/12 ~matin |
+| Analyse finale + benchmark + rapport | 1 | à la fin | +1 h |
+
+## Infrastructure
+
+**Labo** (SSH `arthus.wauquiez@<machine>.polytechnique.fr`, clé de gaia déjà en place) :
+- Dépôt sur NFS : `~/Documents/Modal/what-happens-next` (partagé par toutes les machines).
+  L'ancien projet `~/Documents/Modal/Challenge/CSC_43M04_EP_Challenge` : **ne rien y supprimer**.
+- Par machine, sur `/Data/arthus.wauquiez/` : `data/` (train/val/test, 3 Go), `venv/` (Python 3.12,
+  torch 2.11 cu128 ; Python 3.14 casse Hydra), `resume/`.
+  Machines préparées : anchois, brochet, carrelet, mulet, piranha, truite (+ gardon).
+  Préparer une autre machine : depuis une machine préparée,
+  `rsync -a /Data/arthus.wauquiez/data /Data/arthus.wauquiez/venv <machine>.polytechnique.fr:/Data/arthus.wauquiez/`.
+- Un job = une session tmux du nom du job, lancée via
+  `closed_world/scripts/exp2x2/run_job.sh NOM SCRIPT overrides...`.
+  Journal : `closed_world/logs/exp2x2/NOM.log` ; code de sortie : `NOM.exit` (écrit à la fin).
+- Les machines redémarrent souvent (mises à jour du noyau, presque chaque jour vers 18h) :
+  un run coupé se reprend avec `training.resume=true` (fait automatiquement par l'orchestrateur).
+- Le code du labo est une copie : après une modification sur gaia, la pousser avec
+  `rsync -a closed_world/src/ arthus.wauquiez@anchois.polytechnique.fr:Documents/Modal/what-happens-next/closed_world/src/`
+  (idem `scripts/`). Ne pas modifier un fichier utilisé par un run en cours sans raison.
+
+**gaia** (ce serveur, toujours allumé) :
+- `closed_world/scripts/exp2x2/orchestrate.sh` toutes les 10 min (timer systemd utilisateur
+  `exp2x2.timer`) : lance les jobs, relance après redémarrage, détecte les pannes, notifie.
+  Ne consomme aucun jeton. Pause : `touch ~/.local/state/exp2x2/paused`.
+- `jobs.tsv` : la table des jobs (nom, passe, machine, commande). Pour déplacer un job sur une
+  autre machine, changer sa colonne machine.
+- État : `~/.local/state/exp2x2/` — `status_<job>` (pending/running/done/failed),
+  `restarts_<job>`, `escalated_<clé>` (une alerte n'est envoyée qu'une fois par clé),
+  `summary.txt` (dernière ligne de chaque journal), `orchestrate.log`, `incidents.txt`, `agent.log`.
+- `claude_agent.sh incident|check|final` : lance une session Claude neuve (sans contexte) qui lit
+  ce fichier. `check` toutes les 4 h (timer `exp2x2-check.timer`).
+- Notifications téléphone : `closed_world/scripts/exp2x2/notify.sh "message"` (ntfy.sh).
+
+## Règles pour l'agent
+
+1. Uniquement des RTX 3090 (noms de poissons), jamais plus de 6 runs à la fois. Ne pas toucher
+   aux processus des autres utilisateurs ; éviter une machine dont le GPU est déjà occupé.
+2. Ne pas changer la recette ou le protocole. Si une correction est indispensable (OOM, NaN,
+   bug), la plus petite possible, appliquée à toutes les cellules concernées, et notée ici.
+3. Notifier le développeur seulement pour ce qui compte : problème non résolu, décision
+   nécessaire, fin d'étape. Messages courts, en français.
+4. Git : travailler sur la branche `exp2x2` ; commits en français, sans mention de Claude
+   (pas de ligne Co-Authored-By). Ne jamais pousser sur `main`.
+5. Ne rien supprimer hors des fichiers de l'expérience. Surveiller le quota NFS (`quota -s`).
+6. Toujours consigner ce qui a été fait dans le journal ci-dessous (une ligne datée).
+
+## Ce que chaque mode attend
+
+- **incident** : diagnostiquer le problème indiqué (journal du job, `nvidia-smi`, `uptime`,
+  état dans `~/.local/state/exp2x2/`), le corriger (relancer, reprendre, déplacer le job), puis
+  remettre l'état cohérent (`status_<job>` à `running` si relancé ; supprimer le fichier
+  `escalated_<clé>` une fois résolu pour réarmer l'alerte). Notifier le résultat en une ligne.
+- **check** : vérifier `summary.txt` et la cohérence des courbes (val acc qui monte, pas de NaN,
+  vitesse normale : ~2,3 min/époque pré-entraînement, ~5–7 min/époque fine-tune), que le timer
+  tourne (`systemctl --user list-timers`). Agir seulement si quelque chose cloche. Pas de
+  notification si tout va bien ; une ligne dans le journal suffit.
+- **final** :
+  1. Pour chaque run : précision top-1 val single-view (dernière ligne `Done. Best validation
+     accuracy`) et 10-view TTA (`python ensemble.py --tta --checkpoints ../checkpoints/exp2x2_X_sN.pt`
+     sur une machine du labo, `SSV2_DATA_ROOT=/Data/arthus.wauquiez/data`).
+  2. Benchmark : `python bench_attention.py --out ../logs/exp2x2/bench_attention.csv` sur une
+     3090 inoccupée.
+  3. `RESULTATS.md` (en français) à la racine : tableau des 12 runs, moyenne et étendue par
+     cellule, effets principaux de l'attention et de la tête, interaction (D−C)−(B−A), avec et
+     sans TTA, comparaison au bruit entre graines, benchmark, conclusion honnête (si les écarts
+     sont dans le bruit, le dire). Copier les journaux utiles dans `closed_world/logs/exp2x2/`.
+  4. Commit sur la branche `exp2x2`, push, PR vers `main` (le développeur la fusionnera).
+  5. Publier le rapport comme artefact claude.ai (privé) si les outils artefacts sont disponibles.
+  6. Notifier : résultat principal en une phrase + où lire le rapport (PR, artefact).
+  7. `touch ~/.local/state/exp2x2/final_done` et désactiver les timers
+     (`systemctl --user disable --now exp2x2.timer exp2x2-check.timer`).
+
+## Journal
+
+- 2026-12-02 ~18h : environnement et données installés sur 7 machines ; pré-entraînement lancé
+  sur gardon puis déplacé sur anchois (GPU de gardon partagé avec un autre utilisateur).
+  Corrections du dépôt : `configs/data/default.yaml` manquait (exclu par le `.gitignore`),
+  option `training.amp_dtype`, option `training.resume_dir`, configs `exp2x2_*`, scripts d'orchestration.

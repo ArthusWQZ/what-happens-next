@@ -1,0 +1,14 @@
+# name	pass	host	script and hydra overrides (the orchestrator appends training.resume=true on restarts)
+pretrain_v1	0	anchois	pretrain.py experiment=vit_b_pretrain
+A_s1	1	anchois	train.py experiment=exp2x2_A dataset.seed=1 training.checkpoint_path=../checkpoints/exp2x2_A_s1.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+B_s1	1	brochet	train.py experiment=exp2x2_B dataset.seed=1 training.checkpoint_path=../checkpoints/exp2x2_B_s1.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+C_s1	1	carrelet	train.py experiment=exp2x2_C dataset.seed=1 training.checkpoint_path=../checkpoints/exp2x2_C_s1.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+D_s1	1	mulet	train.py experiment=exp2x2_D dataset.seed=1 training.checkpoint_path=../checkpoints/exp2x2_D_s1.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+C_s2	1	piranha	train.py experiment=exp2x2_C dataset.seed=2 training.checkpoint_path=../checkpoints/exp2x2_C_s2.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+D_s2	1	truite	train.py experiment=exp2x2_D dataset.seed=2 training.checkpoint_path=../checkpoints/exp2x2_D_s2.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+A_s2	2	anchois	train.py experiment=exp2x2_A dataset.seed=2 training.checkpoint_path=../checkpoints/exp2x2_A_s2.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+B_s2	2	brochet	train.py experiment=exp2x2_B dataset.seed=2 training.checkpoint_path=../checkpoints/exp2x2_B_s2.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+A_s3	2	carrelet	train.py experiment=exp2x2_A dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_A_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+B_s3	2	mulet	train.py experiment=exp2x2_B dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_B_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+C_s3	2	piranha	train.py experiment=exp2x2_C dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_C_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+D_s3	2	truite	train.py experiment=exp2x2_D dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_D_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
