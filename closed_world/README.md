@@ -111,7 +111,9 @@ Sidecar blends cannot be scored on validation, since the sidecars were trained o
 
 ### What mattered
 
-1. **Pre-training was the decisive step:** +16 pp over the best model trained from scratch.
+1. **Pre-trained ViTs reached 42–46 %**, against 29.5 % for the best model trained from
+   scratch (a CNN). The comparison also changes the architecture: a ViT fine-tuned without
+   pre-training would isolate the effect of pre-training.
 2. **Ensembling** added +4.3 pp on validation, and diversity mattered more than individual
    quality: the 5 weaker ViT-S models still improved the ViT-B ensemble.
 3. **Sidecars** added about +1 pp on the private leaderboard.

@@ -7,7 +7,7 @@ This repository contains our two solutions to the *What Happens Next?* challenge
 | Track | Rules | Approach | Private leaderboard (top-1) |
 |---|---|---|---|
 | [**Closed World**](closed_world/) | No external data, no pretrained weights | Self-supervised **VideoMAE** pre-training on the ~59K competition clips, ViT-S/ViT-B fine-tuning, SWA, 10-view TTA, 15-model ensemble + train+val "sidecars" | **53.06 %** |
-| [**Open World**](open_world/) | Anything goes | Fine-tuning **V-JEPA 2 ViT-L** (pretrained on SSv2) in two phases with layer-wise LR decay, 3-model ensemble | **68.0 %** |
+| [**Open World**](open_world/) | Anything goes | Fine-tuning **V-JEPA 2 ViT-L** (already fine-tuned on the full SSv2) in two phases with layer-wise LR decay, 3-model ensemble | **68.0 %** |
 
 The Closed World track is the core of this project: every weight was learned from the
 competition data alone, starting from random initialisation.
@@ -29,8 +29,9 @@ so a naive horizontal flip silently corrupts labels.
 ## Closed World highlights
 
 - **VideoMAE pre-training from scratch.** Tube masking (75 % or 90 %) on 4-frame clips, ViT-S and
-  ViT-B encoders, three pre-training runs of 400–800 epochs. This step alone takes a single
-  model from **29.5 %** (TSM-ResNet18 trained from scratch) to **~46 %**.
+  ViT-B encoders, three pre-training runs of 400–800 epochs. The pre-trained ViTs reach
+  **42–46 %**, against **29.5 %** for a TSM-ResNet18 trained from scratch. No ViT was trained
+  without pre-training, so this gap mixes the effects of pre-training and architecture.
 - **Fine-tuning study.** Plain vs divided space-time attention (TimeSformer-style), mean /
   attention / Perceiver pooling heads, layer-wise LR decay, RandAugment, Random Erasing and a
   label-aware flip that swaps the mirrored classes.

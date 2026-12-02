@@ -62,6 +62,12 @@ Weighted average of the softmax outputs of three V-JEPA 2 runs:
 
 Adding the much weaker VideoMAE-Base model hurt: its errors outweighed the extra diversity.
 
+**Caveat:** every backbone in this track was fine-tuned with labels on the full SSv2. SSv2's
+test labels were never released, so the competition clips most likely come from its labelled
+splits and may overlap the backbones' training data; these scores are probably optimistic.
+The Closed World track is not affected: all its weights were learned from the competition
+clips alone.
+
 ## Reproducing
 
 From `open_world/src/` (requires `uv sync --extra open-world`):
