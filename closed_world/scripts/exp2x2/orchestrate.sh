@@ -81,16 +81,21 @@ for n in ${names[*]}; do
 done")
 for n in "${names[@]}"; do echo "$n|$(status "$n")|${HOST[$n]}|${LAST[$n]:-}"; done > "$ST/summary.txt"
 
-launch() { # name
+launch() { # name -> 0 launched, 1 skipped (GPU busy with another job)
   local n=$1 h=${HOST[$1]} r extra=""
   r=$(cat "$ST/restarts_$n" 2>/dev/null || echo 0)
   (( r > 0 )) && extra=" training.resume=true"
   if ! rssh "$h" "test -x /Data/$U/venv/bin/python && test -d /Data/$U/data/train"; then
     escalate "noenv_${n}_$h" "$n : données ou environnement absents sur $h"
-    return
+    return 1
+  fi
+  if ! rssh "$h" "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | awk '{exit (\$1>20)?0:1}'"; then
+    log "$n : GPU occupé par un autre job sur $h, lancement reporté"
+    return 1
   fi
   rssh "$h" "tmux kill-session -t $n 2>/dev/null; tmux new -d -s $n 'bash $LAB_REPO/closed_world/scripts/exp2x2/run_job.sh $n ${ARGS[$n]}$extra'" \
-    && { setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"; }
+    && { setstatus "$n" running; date +%s > "$ST/started_$n"; rm -f "$ST/blocked_since_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
+  return 1
 }
 
 pretrain_done=0; [ "$(status pretrain_v1)" = done ] && pretrain_done=1
@@ -105,7 +110,14 @@ for n in "${names[@]}"; do
         [ "$m" = "$n" ] && break
         [ "${HOST[$m]}" = "$h" ] && [ "$(status "$m")" != done ] && ok=0
       done
-      (( ok )) && launch "$n"
+      if (( ok )); then
+        if launch "$n"; then
+          :
+        else
+          first=$(cat "$ST/blocked_since_$n" 2>/dev/null || { date +%s | tee "$ST/blocked_since_$n"; })
+          (( $(date +%s) - first > DOWN_S )) && escalate "blocked_$n" "$n : GPU de $h occupé par un autre job depuis 40 min, lancement bloqué"
+        fi
+      fi
       ;;
     running)
       e=${EXIT[$n]:--}

@@ -127,3 +127,24 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   sur gardon puis déplacé sur anchois (GPU de gardon partagé avec un autre utilisateur).
   Corrections du dépôt : `configs/data/default.yaml` manquait (exclu par le `.gitignore`),
   option `training.amp_dtype`, option `training.resume_dir`, configs `exp2x2_*`, scripts d'orchestration.
+- 2026-12-02 18h36 (check) : `exp2x2.timer` et `exp2x2-check.timer` étaient chargés mais **désactivés**
+  (`systemctl --user list-timers` les omettait) — l'orchestrateur ne tournait pas en automatique
+  depuis la mise en place. Activés (`enable --now`) ; lingering déjà actif (`loginctl` : `Linger=yes`),
+  donc les timers survivent à la fin de cette session. Vérifié : `exp2x2.service` s'est exécuté
+  immédiatement (exit 0), prochain passage du check à 21h17 UTC.
+  Pré-entraînement sain : époque 4/400, loss 0,9954→0,5628 en décroissance, pas de NaN, GPU anchois
+  à 199/200 W et 100 % d'utilisation — vitesse conforme (~2,5 min/époque).
+  Repéré un trou de sécurité dans `orchestrate.sh` : `launch()` ne vérifiait jamais si le GPU de la
+  machine cible était déjà occupé par un autre utilisateur avant de lancer un job, contrairement à
+  la règle 1. Au moment du contrôle, brochet/carrelet/piranha/truite (assignées à B_s1/C_s1/C_s2/D_s2)
+  étaient occupées par des jobs d'autres utilisateurs du labo (nicholas.dreesen-bonet, pablo.bertaud-velten,
+  anas...) ; sans risque immédiat (pré-entraînement encore pour ~10-12 h) mais risque réel au moment
+  du lancement de la passe 1. Correction minimale appliquée : `launch()` vérifie `nvidia-smi
+  utilization.gpu` avant de lancer, reporte le job (reste `pending`, retenté au cycle suivant) si
+  le GPU est occupé, et escalade après 40 min de blocage une fois le job prêt à démarrer. Pas de
+  changement à la recette ni aux configs. Testé : script syntaxiquement valide, exécuté une fois
+  manuellement sans erreur (exit 0), aucun effet sur `pretrain_v1` ni sur les jobs en attente.
+  Relevé aussi un job de fumée résiduel d'Arthus sur brochet (`exp2x2_D`, 2 époques, checkpoint
+  `/Data/arthus.wauquiez/smoke/`) : sans danger, hors `jobs.tsv`, se termine de lui-même en quelques
+  minutes, bien avant que brochet ne soit nécessaire ; non touché.
+  Quota NFS : 20,4/30,7 Go — marge confortable. Rien à notifier (pas de problème non résolu).
