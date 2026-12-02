@@ -1,0 +1,26 @@
+# @package _global_
+dataset:
+  # Train split: used by train.py with split_train_val (hold-out val for training curves).
+  train_dir: ${data_root}/train
+  # Full validation split: used by evaluate.py (no random split; entire folder).
+  val_dir: ${data_root}/val
+  # Test frames root for create_submission.py
+  test_dir: ${data_root}/test
+  submission_output: ../submissions/submission.csv
+
+  num_frames: 4
+  val_ratio: 0.2
+  seed: 42
+  max_samples: null
+
+  # Augmentation flags (all off by default to preserve existing behaviour)
+  use_random_crop: false        # RandomResizedCrop(scale=0.7–1.0); clip-consistent (same window for all T frames)
+  use_color_jitter: false       # ColorJitter with shared params across frames (brightness/contrast/saturation/hue)
+  use_label_aware_flip: false   # horizontal flip with 018↔019 label swap (SSv2 mirror classes)
+  use_class_weights: false      # weighted cross-entropy to counter class imbalance
+  use_external_val: false       # when true: train on all train_dir, validate on val_dir (accurate test signal)
+  use_rand_augment: false       # RandAugment with clip-consistent policy (same ops for all T frames)
+  rand_augment_n: 2             # RandAugment num_ops
+  rand_augment_m: 9             # RandAugment magnitude
+  use_random_erasing: false     # randomly erase same region across all T frames (p=random_erasing_p)
+  random_erasing_p: 0.25        # probability of applying random erasing per clip

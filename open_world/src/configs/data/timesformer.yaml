@@ -1,0 +1,14 @@
+# @package _global_
+dataset:
+  train_dir: ${data_root}/train
+  val_dir: ${data_root}/val
+  test_dir: ${data_root}/test
+  submission_output: ../submissions/submission.csv
+
+  num_frames: 8
+  # val_ratio <= 0 → use val_dir directly instead of splitting train_dir
+  val_ratio: 0.0
+  seed: 42
+  max_samples: null
+  random_crop: true
+  color_jitter: true
