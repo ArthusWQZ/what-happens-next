@@ -168,3 +168,14 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   minutes, bien avant que brochet ne soit nécessaire ; non touché.
   Quota NFS : 20,4/30,7 Go — marge confortable. Rien à notifier (pas de problème non résolu).
 - 2026-12-02 18:23 UTC : pool de machines (hosts.txt, 6 principales + 5 de rab), file globale limitée à 6 runs, alerte nohost si moins de 6 machines libres.
+- 2026-12-02 21:17 UTC (check) : pré-entraînement sain, époque 71/400, loss 0,2743 en décroissance
+  régulière (pas de plateau anormal, pas de NaN), GPU anchois 100 % / 199,95 W. `exp2x2.timer`
+  tourne toutes les ~11 min depuis 18h36, exit 0 à chaque passage (vérifié via `journalctl`).
+  Quota NFS stable : 20,4/30 Go.
+  Point d'attention (pas d'action pour l'instant, pré-entraînement a encore ~10-12 h) : sur les
+  11 machines du pool, seule barbeau est libre ; les 5 principales restantes (brochet, carrelet,
+  mulet à >80 % d'utilisation par d'autres utilisateurs du labo ; piranha 79 %, truite 74 %,
+  au-dessus du seuil de 20 % malgré une mémoire faible) et 4 des 5 machines de rab (lieu, raie,
+  silure, gardon) sont occupées. Si la situation persiste au lancement de la passe 1, l'alerte
+  `nohost_*` de l'orchestrateur (après 40 min de blocage) déclenchera la procédure de sondage de
+  nouvelles machines. Rien à notifier au développeur.
