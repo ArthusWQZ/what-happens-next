@@ -42,6 +42,10 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   machine préférée si elle est libre, sinon sur la première machine libre du pool (libre =
   venv + données présents, aucun job à nous, GPU à ≤ 20 % et < 2 Go). La machine réelle d'un job
   est dans `~/.local/state/exp2x2/host_<job>`.
+- **Les processus sont tués au bout de ~6 h** sur les machines du labo (SIGKILL silencieux, sans
+  redémarrage ni message : constaté deux fois sur le pré-entraînement, à 6 h d'intervalle). C'est
+  normal : l'orchestrateur relance avec `training.resume=true` (perte : au plus une époque + 10 min).
+  `MAX_RESTARTS` est porté à 12 pour cette raison. Ce n'est pas un incident.
 - Si un job attend une machine depuis 40 min alors que moins de 6 runs tournent : agent
   (incident `nohost_*`) chargé de trouver d'autres 3090 libres.
 - Checkpoints finaux sur NFS (`closed_world/checkpoints/`, quota 30 Go, ~18 Go déjà pris par
@@ -208,3 +212,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   de 20 %. Seulement 3 machines libres sur 11, même tendance qu'aux checks précédents ; sans
   conséquence tant que le pré-entraînement n'est pas fini. Quota NFS stable (20,4/30,7 Go). Rien à
   notifier au développeur.
+- 2026-12-03 06:04 UTC : deux arrêts silencieux du pré-entraînement à ~6 h d'intervalle (limite de durée des processus, probablement) ; reprises automatiques correctes (époques 112 et 223). MAX_RESTARTS 6 → 12.

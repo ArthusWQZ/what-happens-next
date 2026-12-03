@@ -30,7 +30,7 @@ U=arthus.wauquiez
 LAB_REPO='~/Documents/Modal/what-happens-next'
 LOGDIR=Documents/Modal/what-happens-next/closed_world/logs/exp2x2
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=10 -o ServerAliveCountMax=2)
-MAX_RESTARTS=6
+MAX_RESTARTS=12
 STALE_S=2700
 DOWN_S=2400
 MAX_PARALLEL=6
