@@ -135,8 +135,15 @@ for n in "${names[@]}"; do
     suspended)
       (( STOP_TIME )) && continue
       (( nrun >= MAX_PARALLEL )) && continue
-      tried="$tried $h "
-      if host_free "$h"; then launch "$n" "$h" && nrun=$((nrun+1)); else waiting=1; log "$n : waiting for $h to resume"; fi
+      # Resume state on local /Data (resume_dir) -> same host only; on NFS (pre-training) -> any host.
+      cands=$h; [[ "${ARGS[$n]}" == *resume_dir* ]] || cands="$h $POOL"
+      placed=0
+      for c in $cands; do
+        [[ " $tried " == *" $c "* ]] && continue
+        tried="$tried $c "
+        if host_free "$c"; then launch "$n" "$c" && { placed=1; nrun=$((nrun+1)); }; break; fi
+      done
+      (( placed )) || { waiting=1; log "$n : waiting for a free host to resume"; }
       ;;
     pending)
       (( NEW_OK )) || continue
