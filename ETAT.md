@@ -126,8 +126,10 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
     l'orchestrateur lancera lui-même les jobs en attente. Ne pas lancer les jobs à la main. Si
     aucune machine n'est libre, ne rien faire de plus que noter dans le journal (l'orchestrateur
     réessaie, une alerte au plus toutes les 4 h).
-  - Un état de reprise est local à sa machine (`/Data/arthus.wauquiez/resume`) : un job déjà
-    commencé ne change de machine qu'en copiant ce fichier, sinon il repart de zéro.
+  - Un état de reprise de fine-tune est local à sa machine (`/Data/arthus.wauquiez/resume`, ~1,5 Go ;
+    pas de place sur le NFS : quota). Un job suspendu dont la machine est occupée à 18h reprend sur
+    une autre machine libre : l'orchestrateur copie d'abord l'état de reprise de machine à machine
+    (~15 s). Si l'ancienne machine est éteinte, le job attend (alerte `nohost` au bout de 40 min).
 - **check** : vérifier `summary.txt` et la cohérence des courbes (val acc qui monte, pas de NaN,
   vitesse normale : ~2,3 min/époque pré-entraînement, ~5–7 min/époque fine-tune), que le timer
   tourne (`systemctl --user list-timers`). Agir seulement si quelque chose cloche. Pas de

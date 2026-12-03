@@ -135,13 +135,24 @@ for n in "${names[@]}"; do
     suspended)
       (( STOP_TIME )) && continue
       (( nrun >= MAX_PARALLEL )) && continue
-      # Resume state on local /Data (resume_dir) -> same host only; on NFS (pre-training) -> any host.
-      cands=$h; [[ "${ARGS[$n]}" == *resume_dir* ]] || cands="$h $POOL"
+      # Own host first; otherwise any free host (fine-tunes: resume state copied from the old host).
+      cands="$h $POOL"
       placed=0
       for c in $cands; do
         [[ " $tried " == *" $c "* ]] && continue
         tried="$tried $c "
-        if host_free "$c"; then launch "$n" "$c" && { placed=1; nrun=$((nrun+1)); }; break; fi
+        if host_free "$c"; then
+          if [ "$c" != "$h" ] && [[ "${ARGS[$n]}" == *resume_dir* ]]; then
+            # Move the local resume state from the old host (1 GbE lab-to-lab copy, ~1.5 GB).
+            rf=$(sed -E 's/.*checkpoint_path=[^ ]*\/([^ /]+)\.pt.*/\1_resume.pt/' <<< "${ARGS[$n]}")
+            if rssh "$c" "mkdir -p /Data/$U/resume && rsync -a -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new' $U@$h.polytechnique.fr:/Data/$U/resume/$rf /Data/$U/resume/"; then
+              log "$n : resume state $rf copied $h -> $c"
+            else
+              log "$n : could not copy $rf from $h to $c"; continue
+            fi
+          fi
+          launch "$n" "$c" && { placed=1; nrun=$((nrun+1)); }; break
+        fi
       done
       (( placed )) || { waiting=1; log "$n : waiting for a free host to resume"; }
       ;;
