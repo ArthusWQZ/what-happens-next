@@ -61,6 +61,14 @@ escalate() { # key message
   notify "Problème : $2. Claude prend la main."
   nohup "$DIR/claude_agent.sh" incident "$1: $2" >> "$ST/agent.log" 2>&1 &
 }
+# Low-priority log of every start / stop / resume / end (no sound, no vibration on the phone):
+# events of one pass of this script are batched into a single ntfy message at the end.
+EVENTS=()
+ev() { EVENTS+=("$1"); }
+notify_low() {
+  local topic; topic=$(cat "$ST/ntfy_topic" 2>/dev/null) || return 0
+  curl -s -m 20 -H "Title: SSv2 2x2 : journal" -H "Priority: low" -H "Tags: memo" -d "$1" "https://ntfy.sh/$topic" > /dev/null || true
+}
 status() { cat "$ST/status_$1" 2>/dev/null || echo pending; }
 setstatus() { echo "$2" > "$ST/status_$1"; log "$1 -> $2"; }
 rssh() { "${SSH[@]}" "$U@$1.polytechnique.fr" "$2"; }
@@ -107,7 +115,8 @@ launch() { # name host -> 0 launched
   r=$(cat "$ST/restarts_$n" 2>/dev/null || echo 0)
   (( r > 0 )) || [ -f "$ST/resume_$n" ] && extra=" training.resume=true"
   rssh "$h" "tmux kill-session -t $n 2>/dev/null; tmux new -d -s $n 'bash $LAB_REPO/closed_world/scripts/exp2x2/run_job.sh $n ${ARGS[$n]}$extra'" \
-    && { echo "$h" > "$ST/host_$n"; rm -f "$ST/resume_$n"; setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
+    && { echo "$h" > "$ST/host_$n"; rm -f "$ST/resume_$n"; setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"
+         if [ -n "$extra" ]; then ev "▶ $n reprend sur $h (depuis son checkpoint)"; else ev "▶ $n démarre sur $h"; fi; return 0; }
   return 1
 }
 
@@ -118,9 +127,10 @@ if (( STOP_TIME )); then
   for n in "${names[@]}"; do
     [ "$(status "$n")" = running ] || continue
     h=$(hostof "$n")
-    [ "${EXIT[$n]:--}" = 0 ] && { setstatus "$n" done; continue; }
+    [ "${EXIT[$n]:--}" = 0 ] && { setstatus "$n" done; ev "✔ $n terminé (${LAST[$n]:-})"; continue; }
     if rssh "$h" "p=\$(tmux list-panes -t $n -F '#{pane_pid}' 2>/dev/null); if [ -n \"\$p\" ]; then pkill -TERM -s \$p; sleep 5; pkill -KILL -s \$p; fi; tmux kill-session -t $n 2>/dev/null; true"; then
       touch "$ST/resume_$n"; setstatus "$n" suspended; log "$n stopped on $h (outside 18:00-08:00)"
+      ev "⏸ $n arrêté sur $h (plage horaire), reprise à 18h"
     else
       log "$n : could not reach $h to stop it"
     fi
@@ -171,10 +181,10 @@ for n in "${names[@]}"; do
     running)
       e=${EXIT[$n]:--}
       if [ "$e" = 0 ]; then
-        setstatus "$n" done; rm -f "$ST/down_since_$n"
+        setstatus "$n" done; rm -f "$ST/down_since_$n"; ev "✔ $n terminé sur $h (${LAST[$n]:-})"
         continue
       elif [ "$e" != - ]; then
-        setstatus "$n" failed
+        setstatus "$n" failed; ev "✖ $n a planté sur $h (code $e)"
         escalate "fail_$n" "$n s'est arrêté avec le code $e sur $h"
         continue
       fi
@@ -189,7 +199,7 @@ for n in "${names[@]}"; do
           if (( r > MAX_RESTARTS )); then
             setstatus "$n" failed; escalate "restarts_$n" "$n a dû être relancé plus de $MAX_RESTARTS fois sur $h"
           else
-            log "$n died on $h without exit code, relaunching with resume (#$r)"; launch "$n" "$h"
+            log "$n died on $h without exit code, relaunching with resume (#$r)"; ev "⚠ $n s'est arrêté sans prévenir sur $h (relance n°$r)"; launch "$n" "$h"
           fi
         elif (( ${AGE[$n]:--1} > STALE_S )); then
           escalate "stale_${n}_$(cat "$ST/started_$n")" "$n : journal muet depuis $(( ${AGE[$n]} / 60 )) min sur $h"
@@ -226,4 +236,5 @@ if all_done 2 && [ ! -f "$ST/milestone_2" ]; then
   touch "$ST/milestone_2"; notify "Les 12 fine-tunes sont terminés. Claude prépare l'analyse et le rapport."
   nohup "$DIR/claude_agent.sh" final "tous les runs sont terminés" >> "$ST/agent.log" 2>&1 &
 fi
+(( ${#EVENTS[@]} )) && notify_low "$(printf '%s\n' "${EVENTS[@]}")"
 exit 0
