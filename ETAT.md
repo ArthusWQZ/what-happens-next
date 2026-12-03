@@ -179,3 +179,17 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   silure, gardon) sont occupées. Si la situation persiste au lancement de la passe 1, l'alerte
   `nohost_*` de l'orchestrateur (après 40 min de blocage) déclenchera la procédure de sondage de
   nouvelles machines. Rien à notifier au développeur.
+- 2026-12-03 01:17 UTC (check) : pré-entraînement sain, époque 143/400, loss 0,2538 en baisse
+  régulière (pas de NaN), checkpoints réguliers. GPU anchois 99 % / 200 W (puissance pleine).
+  `exp2x2.timer` tourne toutes les ~10 min, exit 0. Un redémarrage d'anchois a eu lieu vers 23h38
+  UTC (job mort sans code de sortie) : l'orchestrateur l'a détecté et relancé automatiquement avec
+  reprise depuis l'époque 112 (comportement attendu, cf. règles d'infra) ; `restarts_pretrain_v1 = 1`.
+  Rythme sur les 4 dernières heures (71→143, 21h17→01h17) : ~3,3 min/époque en moyenne, un peu
+  au-dessus du nominal 2,3 min/époque, probablement à cause du redémarrage (reprise + période
+  à puissance réduite). À ce rythme, fin de pré-entraînement plutôt en fin d'après-midi (Paris) le
+  3/12 que dans la fenêtre 10h-12h prévue — à surveiller, pas d'action pour l'instant (pas de
+  panne, juste plus lent). Pool de machines : seule mulet est libre actuellement (0 %, 124 Mio) ;
+  les 10 autres sont occupées par d'autres utilisateurs du labo (brochet mémoire occupée malgré
+  util. faible, carrelet/piranha/lieu/silure à forte util., truite/raie/barbeau/gardon à util.
+  moyenne-haute). Même situation qu'au check précédent, pas d'aggravation. Rien à notifier au
+  développeur.
