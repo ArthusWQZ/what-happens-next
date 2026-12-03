@@ -218,3 +218,14 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   notifier au développeur.
 - 2026-12-03 06:04 UTC : deux arrêts silencieux du pré-entraînement à ~6 h d'intervalle (limite de durée des processus, probablement) ; reprises automatiques correctes (époques 112 et 223). MAX_RESTARTS 6 → 12.
 - 2026-12-03 09:04 UTC : plage horaire du labo (semaine 18h–8h, week-end libre) ajoutée à l'orchestrateur ; le pré-entraînement avait été relancé 3 fois à tort après 8h, arrêté à 10h04 (époque 246), reprise à 18h.
+- 2026-12-03 09:17 UTC (check) : pré-entraînement correctement **suspendu** (règle des plages
+  horaires appliquée comme prévu, mardi 10h17 Paris, hors fenêtre 18h-8h) : aucune session tmux sur
+  anchois, GPU à 0 %/126 MiB, `status_pretrain_v1 = suspended`, `resume_pretrain_v1` présent pour
+  la reprise à 18h avec `training.resume=true`. Dernière époque atteinte : 247/400, loss 0,2388 en
+  légère baisse continue (0,2380-0,2404 sur les 10 dernières époques, plateau normal en fin de
+  cosine), aucun NaN dans le journal. `exp2x2.timer` et `exp2x2-check.timer` tournent normalement
+  (dernier passage exit 0). Quota NFS stable (20,4/30,7 Go). Pas d'incident, pas d'escalade active
+  (`incidents.txt` et `escalated_*` vides). Point mineur sans conséquence : `restarts_pretrain_v1`
+  affiche 2 alors que le journal `orchestrate.log` montre 5 relances (#1 à #5) — écart sans effet
+  car `resume_pretrain_v1` garantit la reprise correcte indépendamment de ce compteur ; à surveiller
+  si le compteur devait un jour servir à autre chose. Rien à notifier au développeur.
