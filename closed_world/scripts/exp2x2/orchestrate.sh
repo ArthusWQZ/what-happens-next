@@ -11,6 +11,9 @@
 #     "Free" = data + venv installed, no job of ours, GPU idle (util <= 20 %, mem < 2 GB).
 #   - A job waits for a machine while fewer than 6 run, for 40 min: Claude agent
 #     (incident) to find, provision and add more free 3090s to hosts.txt.
+#   - Allowed hours (lab rule): weekdays 18:00-08:00 Paris time, weekends all day. From 07:45 every running job
+#     is stopped (tmux killed) and marked "suspended"; at 18:00 it resumes on the same host
+#     with training.resume=true. New jobs are not started after 07:00.
 #   - Process gone without an exit code (machine rebooted): relaunch with
 #     training.resume=true, automatically, up to MAX_RESTARTS times.
 #   - Non-zero exit, NaN loss, log silent for 45 min, host down for 40 min:
@@ -34,6 +37,10 @@ MAX_RESTARTS=12
 STALE_S=2700
 DOWN_S=2400
 MAX_PARALLEL=6
+HHMM=$((10#$(TZ=Europe/Paris date +%H%M)))
+DOW=$(TZ=Europe/Paris date +%u)   # 1=Monday ... 6=Saturday 7=Sunday (weekends: allowed all day)
+STOP_TIME=0; (( DOW <= 5 && HHMM >= 745 && HHMM < 1800 )) && STOP_TIME=1
+NEW_OK=0; (( DOW >= 6 || HHMM >= 1800 || HHMM < 700 )) && NEW_OK=1
 POOL=$(grep -vE '^\s*(#|$)' "$DIR/hosts.txt")
 GATEWAYS="$POOL"
 
@@ -98,20 +105,41 @@ host_free() { # host -> 0 if usable for a new job
 launch() { # name host -> 0 launched
   local n=$1 h=$2 r extra=""
   r=$(cat "$ST/restarts_$n" 2>/dev/null || echo 0)
-  (( r > 0 )) && extra=" training.resume=true"
+  (( r > 0 )) || [ -f "$ST/resume_$n" ] && extra=" training.resume=true"
   rssh "$h" "tmux kill-session -t $n 2>/dev/null; tmux new -d -s $n 'bash $LAB_REPO/closed_world/scripts/exp2x2/run_job.sh $n ${ARGS[$n]}$extra'" \
-    && { echo "$h" > "$ST/host_$n"; setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
+    && { echo "$h" > "$ST/host_$n"; rm -f "$ST/resume_$n"; setstatus "$n" running; date +%s > "$ST/started_$n"; log "launched $n on $h (restarts=$r)"; return 0; }
   return 1
 }
 
 pretrain_done=0; [ "$(status pretrain_v1)" = done ] && pretrain_done=1
+
+# --- outside allowed hours: stop everything, resume at 18:00 ------------------------------
+if (( STOP_TIME )); then
+  for n in "${names[@]}"; do
+    [ "$(status "$n")" = running ] || continue
+    h=$(hostof "$n")
+    [ "${EXIT[$n]:--}" = 0 ] && { setstatus "$n" done; continue; }
+    if rssh "$h" "p=\$(tmux list-panes -t $n -F '#{pane_pid}' 2>/dev/null); if [ -n \"\$p\" ]; then pkill -TERM -s \$p; sleep 5; pkill -KILL -s \$p; fi; tmux kill-session -t $n 2>/dev/null; true"; then
+      touch "$ST/resume_$n"; setstatus "$n" suspended; log "$n stopped on $h (outside 18:00-08:00)"
+    else
+      log "$n : could not reach $h to stop it"
+    fi
+  done
+fi
 
 nrun=0; for n in "${names[@]}"; do [ "$(status "$n")" = running ] && nrun=$((nrun+1)); done
 tried=""; waiting=0
 for n in "${names[@]}"; do
   st=$(status "$n"); h=$(hostof "$n")
   case $st in
+    suspended)
+      (( STOP_TIME )) && continue
+      (( nrun >= MAX_PARALLEL )) && continue
+      tried="$tried $h "
+      if host_free "$h"; then launch "$n" "$h" && nrun=$((nrun+1)); else waiting=1; log "$n : waiting for $h to resume"; fi
+      ;;
     pending)
+      (( NEW_OK )) || continue
       (( ${PASS[$n]} >= 1 && pretrain_done == 0 )) && continue
       (( nrun >= MAX_PARALLEL )) && continue
       placed=0

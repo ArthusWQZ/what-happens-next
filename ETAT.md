@@ -42,10 +42,14 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   machine préférée si elle est libre, sinon sur la première machine libre du pool (libre =
   venv + données présents, aucun job à nous, GPU à ≤ 20 % et < 2 Go). La machine réelle d'un job
   est dans `~/.local/state/exp2x2/host_<job>`.
-- **Les processus sont tués au bout de ~6 h** sur les machines du labo (SIGKILL silencieux, sans
-  redémarrage ni message : constaté deux fois sur le pré-entraînement, à 6 h d'intervalle). C'est
-  normal : l'orchestrateur relance avec `training.resume=true` (perte : au plus une époque + 10 min).
-  `MAX_RESTARTS` est porté à 12 pour cette raison. Ce n'est pas un incident.
+- **Plages horaires autorisées (règle du labo, impérative)** : en semaine de 18h à 8h (heure de
+  Paris), le week-end toute la journée. L'orchestrateur arrête tous nos jobs à partir de 7h45 en
+  semaine (statut `suspended`, fichier `resume_<job>`) et les reprend à 18h sur la même machine avec
+  `training.resume=true`. Aucun nouveau job après 7h en semaine. Les administrateurs tuent les jobs
+  hors plage : un arrêt dans ces heures-là n'est pas un incident. Ne **jamais** lancer ni relancer
+  quoi que ce soit à la main en semaine entre 7h45 et 18h.
+- Arrêts silencieux observés aussi en pleine nuit (0h38 et 6h40 le 3 déc.) : cause inconnue,
+  reprise automatique ; `MAX_RESTARTS` = 12.
 - Si un job attend une machine depuis 40 min alors que moins de 6 runs tournent : agent
   (incident `nohost_*`) chargé de trouver d'autres 3090 libres.
 - Checkpoints finaux sur NFS (`closed_world/checkpoints/`, quota 30 Go, ~18 Go déjà pris par
@@ -213,3 +217,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   conséquence tant que le pré-entraînement n'est pas fini. Quota NFS stable (20,4/30,7 Go). Rien à
   notifier au développeur.
 - 2026-12-03 06:04 UTC : deux arrêts silencieux du pré-entraînement à ~6 h d'intervalle (limite de durée des processus, probablement) ; reprises automatiques correctes (époques 112 et 223). MAX_RESTARTS 6 → 12.
+- 2026-12-03 09:04 UTC : plage horaire du labo (semaine 18h–8h, week-end libre) ajoutée à l'orchestrateur ; le pré-entraînement avait été relancé 3 fois à tort après 8h, arrêté à 10h04 (époque 246), reprise à 18h.
