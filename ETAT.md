@@ -260,3 +260,19 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   un artefact de cache côté serveur NFS ; aucune donnée de l'expérience n'est manquante. Pas
   d'impact, pas de risque de dépassement de quota — juste une incohérence avec le journal précédent
   à noter. Rien à notifier au développeur.
+- 2026-12-03 21:17 UTC (check) : pré-entraînement sain, époque 324/400, loss 0,2307 en plateau fin de
+  cosine (0,2299-0,2325 sur les 10 dernières époques, cohérent avec la fin d'entraînement), aucun
+  NaN, checkpoints réguliers. GPU anchois 100 % / 199,6 W (puissance pleine, retour à la normale
+  après le creux de 137,8 W observé juste après la reprise de 17h01 UTC). Rythme sur les 4 dernières
+  heures (247→324, 17h17→21h17) : ~3,1 min/époque, proche du nominal 2,3 min/époque — nette
+  amélioration par rapport à l'estimation pessimiste du check précédent. Il reste 76 époques ; à ce
+  rythme, fin plausible vers 1h-2h UTC cette nuit (dans la fenêtre horaire autorisée). `exp2x2.timer`
+  et `exp2x2-check.timer` tournent à l'heure (prochain passage de `exp2x2.timer` dans 5 min). Pas
+  d'incident, pas d'escalade active (`incidents.txt` et `escalated_*` absents). Quota NFS stable
+  (9,96/30,7 Go, cohérent avec le chiffre corrigé du check précédent). Pool de machines : brochet,
+  piranha, lieu, silure libres (0 % util., <200 Mio) ; carrelet à 26 % (juste au-dessus du seuil de
+  20 %) ; mulet (94 %), truite (88 %), raie (63 %), gardon (75 %) occupées par d'autres utilisateurs ;
+  barbeau à 0 % util. mais 19,6 Go de mémoire occupée (probablement un autre utilisateur, inchangé
+  depuis le check de 17h17). Seulement 4 machines clairement libres sur 10 (hors anchois) — à
+  surveiller pour le lancement de la passe 1 à la fin du pré-entraînement, mais pas d'action pour
+  l'instant (pretrain encore en cours). Rien à notifier au développeur.
