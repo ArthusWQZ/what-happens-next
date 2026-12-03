@@ -238,3 +238,25 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   NaN. `exp2x2.timer` et `exp2x2-check.timer` actifs et à l'heure (prochain passage de
   `exp2x2.timer` dans 2 min, lingering actif). Quota NFS stable (20,4/30,7 Go). Pas d'incident, pas
   d'escalade active. Rien à notifier au développeur.
+- 2026-12-03 17:17 UTC (check) : pré-entraînement bien **repris** à 17h01 UTC (18h01 Paris, dans la
+  fenêtre) depuis l'époque 246, comme prévu. Époque 247/400, loss 0,2349 — cohérent avec le plateau
+  0,2380-0,2404 observé avant la pause, pas de NaN. GPU anchois à 100 % mais seulement 137,8 W
+  (limite de puissance réduite juste après la reprise, comportement déjà documenté) : ~11 min pour
+  cette époque, nettement plus lent que le nominal 2,3 min/époque. À surveiller : il reste 153
+  époques et la fenêtre se referme vers 6h45 UTC demain (~13,5 h) — fin possible mais pas garantie
+  cette nuit à ce rythme ; aucune action pour l'instant, juste plus lent. `exp2x2.timer` et
+  `exp2x2-check.timer` tournent à l'heure. Pas d'incident, pas d'escalade active
+  (`incidents.txt` et `escalated_*` vides). Pool de machines nettement plus dégagé qu'aux checks
+  précédents : brochet, carrelet, mulet, piranha, lieu, raie, silure libres (0 % util., mémoire
+  quasi nulle) ; seules truite (100 %) et gardon (93 %) occupées par d'autres utilisateurs, barbeau
+  à 0 % util. mais mémoire occupée (19,6 Go, probablement un autre utilisateur) — bon signe pour le
+  lancement de la passe 1 quand le pré-entraînement finira.
+  Point relevé sans action : quota NFS à 9,7/30 Go, en forte baisse par rapport aux ~20,4 Go
+  rapportés à chaque check depuis le 2/12. Vérifié : aucune suppression détectée dans l'ancien
+  projet (`CSC_43M04_EP_Challenge`, 5,1 Go, aucun fichier modifié récemment hors `.git/config`) ;
+  dossier `checkpoints/` intact (1,9 Go : checkpoints de pré-entraînement + `exp2x2_D.pt`, reliquat
+  de fumée déjà signalé) ; `du` sur le home anchois confirme 9,8 Go au total, cohérent avec le
+  chiffre de quota actuel. Les anciennes lectures à 20,4 Go étaient donc probablement erronées ou
+  un artefact de cache côté serveur NFS ; aucune donnée de l'expérience n'est manquante. Pas
+  d'impact, pas de risque de dépassement de quota — juste une incohérence avec le journal précédent
+  à noter. Rien à notifier au développeur.
