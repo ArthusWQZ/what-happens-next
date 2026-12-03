@@ -193,3 +193,18 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   util. faible, carrelet/piranha/lieu/silure à forte util., truite/raie/barbeau/gardon à util.
   moyenne-haute). Même situation qu'au check précédent, pas d'aggravation. Rien à notifier au
   développeur.
+- 2026-12-03 06:18 UTC (check) : pré-entraînement sain, époque 218/400, loss 0,2424 en baisse
+  régulière (pas de NaN), checkpoints réguliers, GPU anchois 96 % / 199,8 W. `exp2x2.timer` et
+  `exp2x2-check.timer` tournent normalement. Pas de nouveau redémarrage depuis celui de 23h38 UTC
+  (`restarts_pretrain_v1` toujours à 1). Rythme sur les 5 dernières heures (143→218, 01h17→06h18) :
+  ~4,0 min/époque, un peu plus lent que le ~3,3 min/époque du check précédent — toujours au-dessus
+  du nominal 2,3 min/époque, sans cause de panne identifiée (puissance pleine, util. quasi 100 %).
+  À ce rythme, fin de pré-entraînement plus vraisemblable en soirée (Paris) le 3/12 qu'en fin
+  d'après-midi — à surveiller, pas d'action (pas de panne, juste plus lent que prévu). Orchestrateur
+  n'a pas encore tenté la passe 1 (aucune entrée jobs A/B/C/D dans `orchestrate.log`), cohérent avec
+  la dépendance pass 0 → pass 1. Pool de machines : lieu, raie, silure libres (0 %, <1 Go) ; brochet
+  et carrelet à 0 % d'utilisation mais mémoire occupée (~17,8 Go, probablement un autre utilisateur) ;
+  mulet et piranha à 100 %, barbeau à 91 %, truite à 73 %, gardon à 75 % — tous au-dessus du seuil
+  de 20 %. Seulement 3 machines libres sur 11, même tendance qu'aux checks précédents ; sans
+  conséquence tant que le pré-entraînement n'est pas fini. Quota NFS stable (20,4/30,7 Go). Rien à
+  notifier au développeur.
