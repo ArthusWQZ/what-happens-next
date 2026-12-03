@@ -231,3 +231,10 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   affiche 2 alors que le journal `orchestrate.log` montre 5 relances (#1 à #5) — écart sans effet
   car `resume_pretrain_v1` garantit la reprise correcte indépendamment de ce compteur ; à surveiller
   si le compteur devait un jour servir à autre chose. Rien à notifier au développeur.
+- 2026-12-03 13:17 UTC (check) : pré-entraînement toujours **suspendu** comme attendu (jeudi 14h17
+  Paris, en pleine fenêtre d'interdiction 7h45-18h) : GPU anchois à 0 %/140 MiB/24 W (idle), aucun
+  job actif, `status_pretrain_v1 = suspended`, dernière époque 247/400 (inchangé depuis le check
+  précédent, cohérent avec l'arrêt). Journal confirme reprise propre depuis l'époque 246, pas de
+  NaN. `exp2x2.timer` et `exp2x2-check.timer` actifs et à l'heure (prochain passage de
+  `exp2x2.timer` dans 2 min, lingering actif). Quota NFS stable (20,4/30,7 Go). Pas d'incident, pas
+  d'escalade active. Rien à notifier au développeur.
