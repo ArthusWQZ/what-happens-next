@@ -352,3 +352,7 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   de la passe 1 (A_s1 gardon, B_s1 piranha, C_s1 anchois, C_s2 silure, D_s2 truite) tournent sans
   NaN. Quota NFS 11,1/30,7 Go, stable. Incident résolu seul, rien à notifier au développeur (pas de
   décision à prendre, pas de problème non résolu).
+- 2026-12-04 17:21 UTC (incident `fail_D_s1`, 2e déclenchement) : doublon de l'alerte déjà traitée
+  par la session check de 17h17 (session mise en file pendant que celle-ci tournait). Vérifié :
+  D_s1 tourne sur carrelet (tmux actif, GPU 98 %/199 W, reprise à l'époque 26, pas de `.exit`),
+  `status_D_s1=running`, aucun `escalated_*`. Aucune action supplémentaire, rien à notifier.
