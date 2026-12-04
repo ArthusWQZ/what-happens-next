@@ -39,7 +39,7 @@ DOWN_S=2400
 MAX_PARALLEL=6
 HHMM=$((10#$(TZ=Europe/Paris date +%H%M)))
 DOW=$(TZ=Europe/Paris date +%u)   # 1=Monday ... 6=Saturday 7=Sunday (weekends: allowed all day)
-STOP_TIME=0; (( DOW <= 5 && HHMM >= 745 && HHMM < 1800 )) && STOP_TIME=1
+STOP_TIME=0; (( DOW <= 5 && HHMM >= 735 && HHMM < 1800 )) && STOP_TIME=1
 NEW_OK=0; (( DOW >= 6 || HHMM >= 1800 || HHMM < 700 )) && NEW_OK=1
 POOL=$(grep -vE '^\s*(#|$)' "$DIR/hosts.txt")
 GATEWAYS="$POOL"
@@ -59,7 +59,7 @@ escalate() { # key message
   log "ESCALATE $1: $2"
   echo "$(date '+%F %T') $1: $2" >> "$ST/incidents.txt"
   notify "Problème : $2. Claude prend la main."
-  nohup "$DIR/claude_agent.sh" incident "$1: $2" >> "$ST/agent.log" 2>&1 &
+  run_agent incident "$1: $2"
 }
 # Low-priority log of every start / stop / resume / end (no sound, no vibration on the phone):
 # events of one pass of this script are batched into a single ntfy message at the end.
@@ -68,6 +68,13 @@ ev() { EVENTS+=("$1"); }
 notify_low() {
   local topic; topic=$(cat "$ST/ntfy_topic" 2>/dev/null) || return 0
   curl -s -m 20 -H "Title: SSv2 2x2 : journal" -H "Priority: low" -H "Tags: memo" -d "$1" "https://ntfy.sh/$topic" > /dev/null || true
+}
+# Start a Claude agent in its own transient systemd unit: a plain background process would be
+# killed by systemd together with this oneshot service as soon as this script exits.
+run_agent() { # mode context
+  systemd-run --user --collect --quiet --unit="exp2x2-agent-$1-$(date +%s)" \
+    bash -c "'$DIR/claude_agent.sh' '$1' \"\$0\" >> '$ST/agent.log' 2>&1" "$2" \
+    || log "could not start agent $1"
 }
 status() { cat "$ST/status_$1" 2>/dev/null || echo pending; }
 setstatus() { echo "$2" > "$ST/status_$1"; log "$1 -> $2"; }
@@ -100,7 +107,7 @@ for n in ${names[*]}; do
   else a=-1; nan=0; last=; fi
   echo \"\$n|\$e|\$a|\$nan|\$last\"
 done")
-for n in "${names[@]}"; do echo "$n|$(status "$n")|${HOST[$n]}|${LAST[$n]:-}"; done > "$ST/summary.txt"
+for n in "${names[@]}"; do echo "$n|$(status "$n")|$(cat "$ST/host_$n" 2>/dev/null || echo "${HOST[$n]}")|${LAST[$n]:-}"; done > "$ST/summary.txt"
 
 hostof() { cat "$ST/host_$1" 2>/dev/null || echo "${HOST[$1]}"; }
 host_free() { # host -> 0 if usable for a new job
@@ -234,7 +241,7 @@ if all_done 1 && [ ! -f "$ST/milestone_1" ]; then
 fi
 if all_done 2 && [ ! -f "$ST/milestone_2" ]; then
   touch "$ST/milestone_2"; notify "Les 12 fine-tunes sont terminés. Claude prépare l'analyse et le rapport."
-  nohup "$DIR/claude_agent.sh" final "tous les runs sont terminés" >> "$ST/agent.log" 2>&1 &
+  run_agent final "tous les runs sont terminés"
 fi
 (( ${#EVENTS[@]} )) && notify_low "$(printf '%s\n' "${EVENTS[@]}")"
 exit 0

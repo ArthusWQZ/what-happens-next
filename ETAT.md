@@ -47,7 +47,7 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   semaine (statut `suspended`, fichier `resume_<job>`) et les reprend à 18h sur la même machine avec
   `training.resume=true`. Aucun nouveau job après 7h en semaine. Les administrateurs tuent les jobs
   hors plage : un arrêt dans ces heures-là n'est pas un incident. Ne **jamais** lancer ni relancer
-  quoi que ce soit à la main en semaine entre 7h45 et 18h.
+  quoi que ce soit à la main en semaine entre 7h35 et 18h.
 - Arrêts silencieux observés aussi en pleine nuit (0h38 et 6h40 le 3 déc.) : cause inconnue,
   reprise automatique ; `MAX_RESTARTS` = 12.
 - Si un job attend une machine depuis 40 min alors que moins de 6 runs tournent : agent
@@ -310,3 +310,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   suspension normale à prévoir très prochainement, reprise à 17h UTC ce soir, puis week-end libre
   toute la journée pour la suite de la passe 1 et la passe 2. Pas d'incident non résolu, rien à
   notifier au développeur.
+- 2026-12-04 06:53 UTC : bug corrigé — les agents incident/final lancés par l'orchestrateur étaient tués par systemd à la fin du service (l'incident nohost de 02h43 n'a jamais tourné) ; lancement désormais via systemd-run. Arrêt avancé à 7h35 (le tick de 7h44 était passé juste avant 7h45, arrêt manuel à 7h52).
