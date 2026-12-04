@@ -324,3 +324,13 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   attendue à 17h UTC (18h Paris) sur les mêmes machines (`training.resume=true`), puis week-end
   libre toute la journée pour la suite de la passe 1 et le lancement de la passe 2. Pas d'incident,
   pas d'action nécessaire. Rien à notifier au développeur.
+- 2026-12-04 13:17 UTC (check) : situation inchangée et saine. Les 6 jobs de la passe 1 toujours
+  **suspendus** depuis 06h52 UTC (vendredi 14h17 Paris, en pleine fenêtre d'interdiction 7h45-18h),
+  aucune nouvelle entrée dans `orchestrate.log` depuis les suspensions — cohérent, rien ne doit se
+  lancer dans cette fenêtre. Dernières valeurs avant arrêt toujours en hausse, pas de NaN (ex. A_s1
+  époque 32, val acc 0,4357 ; C_s1 époque 32, val acc 0,4129). Passe 2 (A_s2, B_s2, A_s3, B_s3, C_s3,
+  D_s3) toujours `pending`, normal. `exp2x2.timer` et `exp2x2-check.timer` actifs à l'heure (dernier
+  passage il y a 11 s, exit normal). Incident `nohost_124746` toujours résolu, aucun `escalated_*`.
+  Quota NFS stable (11,3/30,7 Go, vérifié via `quota -s` sur anchois). Reprise attendue à 17h UTC
+  (18h Paris), puis week-end libre pour la suite de la passe 1 et la passe 2. Pas d'incident, pas
+  d'action nécessaire. Rien à notifier au développeur.
