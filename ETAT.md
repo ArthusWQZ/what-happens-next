@@ -276,3 +276,20 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   depuis le check de 17h17). Seulement 4 machines clairement libres sur 10 (hors anchois) — à
   surveiller pour le lancement de la passe 1 à la fin du pré-entraînement, mais pas d'action pour
   l'instant (pretrain encore en cours). Rien à notifier au développeur.
+- 2026-12-04 01:18 UTC (check) : pré-entraînement sain, époque 392/400, loss 0,2263 en plateau fin de
+  cosine (0,2227-0,2263 sur les 20 dernières époques), aucun NaN, checkpoints réguliers. GPU anchois
+  97 % / 199,5 W (puissance pleine). Rythme sur les ~4h depuis le check précédent (324→392,
+  21h17→01h18) : ~3,5 min/époque, proche du nominal. Il reste seulement 8 époques : à ce rythme, fin
+  attendue vers 01h45-02h00 UTC, donc très prochainement (prochains passages de `exp2x2.timer`
+  suffiront à déclencher la passe 1 automatiquement). `exp2x2.timer` et `exp2x2-check.timer` tournent
+  à l'heure, pas d'incident, pas d'escalade active. `restarts_pretrain_v1` = 3 (stable). Quota NFS
+  stable (9,96/30,72 Go). Pool de machines au moment du check : seules raie, barbeau, silure libres
+  (0 % util., mémoire quasi nulle) ; brochet, carrelet, mulet à 100 % d'util. par d'autres
+  utilisateurs ; piranha (43 %), truite (91 %), gardon (82 %) également occupées ; lieu à 0 % util.
+  mais 21 Go de mémoire occupée (probablement un autre utilisateur, même motif que brochet/barbeau
+  aux checks précédents). Seulement 3 machines clairement libres sur 10 pile au moment où la passe 1
+  va vouloir démarrer sur 6 machines (dont aucune des 5 principales hors anchois) — situation plus
+  tendue que les checks précédents mais pas d'action pour l'instant : l'orchestrateur réessaiera job
+  par job et l'alerte `nohost_*` se déclenchera après 40 min de blocage si la situation persiste,
+  déclenchant la procédure de sondage de nouvelles machines. À surveiller au prochain check ou en cas
+  d'alerte. Rien à notifier au développeur.
