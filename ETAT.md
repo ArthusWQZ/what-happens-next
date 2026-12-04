@@ -334,3 +334,21 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   Quota NFS stable (11,3/30,7 Go, vérifié via `quota -s` sur anchois). Reprise attendue à 17h UTC
   (18h Paris), puis week-end libre pour la suite de la passe 1 et la passe 2. Pas d'incident, pas
   d'action nécessaire. Rien à notifier au développeur.
+- 2026-12-04 17h17-18h20 UTC (check, puis incident `fail_D_s1`) : reprise de la passe 1 bien
+  effectuée à 17h08 UTC comme prévu (6 jobs relancés avec `training.resume=true`). Dix minutes
+  plus tard, D_s1 a planté sur barbeau avec `torch.AcceleratorError: CUDA error: an illegal memory
+  access was encountered` pendant `cross_entropy` (exit 1), orchestrateur a marqué `failed` et
+  escaladé `fail_D_s1` (ce statut n'est pas relancé automatiquement, à la différence d'un process
+  mort sans code de sortie). Diagnostic sur barbeau : `dmesg` montre des Xid 13/43 (« Graphics SM
+  Warp Exception, Out Of Range Address ») répétés sur ce GPU depuis plus de 2 jours, touchant
+  plusieurs process d'autres utilisateurs (pids différents, dont un `llama-server`) avant notre
+  job — signe d'un GPU ponctuellement capricieux plutôt que d'un bug dans notre code (les 5 autres
+  jobs ont repris sans problème, et D_s1 avait déjà tourné 26 époques sans incident avant ce
+  crash). Pas de NaN, pas de OOM : aucune correction à la recette. Action : état de reprise copié
+  de barbeau vers carrelet (libre, venv/données en place), job relancé manuellement sur carrelet
+  avec `training.resume=true` (repris à l'époque 26, best val acc 0,4089, comme attendu), `host_D_s1`
+  et `status_D_s1` mis à jour, `restarts_D_s1=1`, `escalated_fail_D_s1` supprimé pour réarmer
+  l'alerte. Vérifié après coup : GPU carrelet 100 %/199 W, pas de nouvelle erreur. Les 5 autres jobs
+  de la passe 1 (A_s1 gardon, B_s1 piranha, C_s1 anchois, C_s2 silure, D_s2 truite) tournent sans
+  NaN. Quota NFS 11,1/30,7 Go, stable. Incident résolu seul, rien à notifier au développeur (pas de
+  décision à prendre, pas de problème non résolu).
