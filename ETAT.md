@@ -362,3 +362,19 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   D_s1 tourne sur carrelet (tmux actif, GPU 98 %/199 W, reprise à l'époque 26, pas de `.exit`),
   `status_D_s1=running`, aucun `escalated_*`. Aucune action supplémentaire, rien à notifier.
 - 2026-12-04 17:36 UTC : D_s1 planté sur barbeau (GPU défectueux, Xid), déplacé sur carrelet par l'agent, carrelet redémarré à 17h35 UTC, relancé par l'orchestrateur à 17h36. notify.sh --low ajouté pour les relances manuelles des agents (règle 7).
+- 2026-12-04 21:17 UTC (check) : situation saine, les 6 jobs de la passe 1 tournent sans interruption
+  depuis la reprise de 17h08 UTC (A_s1 gardon époque 61, B_s1 piranha époque 51, C_s1 anchois
+  époque 62, D_s1 carrelet époque 46, C_s2 silure époque 61, D_s2 truite époque 41). Aucun NaN dans
+  les 6 journaux (vérifié par grep), aucun `.exit` hors `pretrain_v1.exit`. Val acc en plateau bruité
+  autour de 0,38-0,44 selon la cellule (ex. C_s1 0,42-0,44, B_s1 0,39-0,40, D_s1/D_s2 0,38-0,40),
+  cohérent avec les checks précédents (pas de régression, juste du bruit d'époque en époque) ; train
+  acc très haute (0,92-0,99) et val loss ~3,2-3,3 stable, pas de signe de divergence. Rythme D_s1/D_s2
+  ~11 min/époque depuis leur reprise respective (26→46 et transition similaire), cohérent avec le
+  ~8-11 min/époque déjà noté pour 6 jobs concurrents. `exp2x2.timer` et `exp2x2-check.timer` à l'heure,
+  dernier passage d'`exp2x2.service` exit 0. Aucun `escalated_*` actif (`fail_D_s1` et `nohost_124746`
+  restent résolus). Quota NFS 11,1/30 Go (checkpoints 3,2 Go), stable. Pool de machines : brochet libre
+  (0 %, 140 Mio) — bon pour la passe 2 ; lieu et raie à 34-35 % d'util. par un autre utilisateur
+  (sous le seuil de 20 % ? non, au-dessus, mais sans impact car aucun job n'y est assigné actuellement) ;
+  barbeau à 0 % (retirée du pool, GPU défectueux) ; les 6 machines des jobs en cours (anchois, carrelet,
+  gardon, piranha, silure, truite) à 95-100 % d'util., cohérent avec nos propres jobs. Pas d'incident,
+  rien à notifier au développeur.
