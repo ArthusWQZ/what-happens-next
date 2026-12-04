@@ -111,6 +111,11 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
 5. Ne rien supprimer hors des fichiers de l'expérience. Surveiller le quota NFS (`quota -s`).
 6. Toujours consigner ce qui a été fait dans le journal ci-dessous (une ligne datée).
 
+7. Tout lancement, relance, déplacement ou arrêt de job fait à la main par un agent doit être
+   signalé au développeur en priorité basse, comme le fait l'orchestrateur :
+   `closed_world/scripts/exp2x2/notify.sh --low "🔄 D_s1 relancé sur carrelet (époque 26), barbeau en panne GPU"`
+   (émojis : 🚀 démarrage, 🔄 reprise, ⏸️ arrêt, ⚠️ arrêt imprévu, ✅ fin, ❌ plantage).
+
 ## Ce que chaque mode attend
 
 - **incident** : diagnostiquer le problème indiqué (journal du job, `nvidia-smi`, `uptime`,
@@ -356,3 +361,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   par la session check de 17h17 (session mise en file pendant que celle-ci tournait). Vérifié :
   D_s1 tourne sur carrelet (tmux actif, GPU 98 %/199 W, reprise à l'époque 26, pas de `.exit`),
   `status_D_s1=running`, aucun `escalated_*`. Aucune action supplémentaire, rien à notifier.
+- 2026-12-04 17:36 UTC : D_s1 planté sur barbeau (GPU défectueux, Xid), déplacé sur carrelet par l'agent, carrelet redémarré à 17h35 UTC, relancé par l'orchestrateur à 17h36. notify.sh --low ajouté pour les relances manuelles des agents (règle 7).
