@@ -293,3 +293,20 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   par job et l'alerte `nohost_*` se déclenchera après 40 min de blocage si la situation persiste,
   déclenchant la procédure de sondage de nouvelles machines. À surveiller au prochain check ou en cas
   d'alerte. Rien à notifier au développeur.
+- 2026-12-04 05:17 UTC (check) : pré-entraînement **terminé** (époque 400/400, loss 0,2262) à
+  01h48 UTC, passe 1 démarrée automatiquement comme prévu. Les 6 jobs A_s1/B_s1/C_s1/D_s1/C_s2/D_s2
+  tournent (époques 6 à 21/100), aucun NaN dans les journaux, accuracy val en hausse pour tous
+  (ex. C_s1 0,4377, A_s1 0,4295). GPU à 99-100 % d'util., 161-200 W selon la machine (carrelet et
+  barbeau à puissance réduite ~162 W, sans incidence visible). Rythme ~8-11 min/époque, au-dessus
+  du nominal 5-7 min/époque mais sans anomalie (6 jobs concurrents, pas de plateau ni de NaN) — à
+  surveiller mais pas d'action. Incident `nohost_124746` (02h43 UTC, 5 jobs sur 6, aucune machine
+  libre) **résolu seul** par l'orchestrateur : D_s2 a pu démarrer sur truite à 04h10 UTC dès qu'une
+  machine du pool s'est libérée, sans qu'il ait été nécessaire d'en provisionner une nouvelle.
+  Fichier `escalated_nohost_124746` supprimé pour réarmer l'alerte. Note : les hôtes réels diffèrent
+  des préférences de `jobs.tsv` (A_s1→gardon, B_s1→piranha, C_s1→anchois, D_s1→barbeau, C_s2→silure,
+  D_s2→truite) — comportement normal (bascule sur la première machine libre du pool). Quota NFS
+  11,1/30 Go, confortable. `exp2x2.timer` et `exp2x2-check.timer` à l'heure. Point d'attention pour
+  le prochain cycle : la fenêtre horaire se referme à 6h45 UTC aujourd'hui (vendredi, dans ~30 min) —
+  suspension normale à prévoir très prochainement, reprise à 17h UTC ce soir, puis week-end libre
+  toute la journée pour la suite de la passe 1 et la passe 2. Pas d'incident non résolu, rien à
+  notifier au développeur.
