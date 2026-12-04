@@ -311,3 +311,16 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   toute la journée pour la suite de la passe 1 et la passe 2. Pas d'incident non résolu, rien à
   notifier au développeur.
 - 2026-12-04 06:53 UTC : bug corrigé — les agents incident/final lancés par l'orchestrateur étaient tués par systemd à la fin du service (l'incident nohost de 02h43 n'a jamais tourné) ; lancement désormais via systemd-run. Arrêt avancé à 7h35 (le tick de 7h44 était passé juste avant 7h45, arrêt manuel à 7h52).
+- 2026-12-04 09:17 UTC (check) : situation saine. Les 6 jobs de la passe 1 (A_s1, B_s1, C_s1,
+  D_s1, C_s2, D_s2) sont **suspendus** depuis 06h52 UTC (règle des plages horaires, vendredi
+  10h17 Paris, en pleine fenêtre d'interdiction 7h45-18h) ; dernières valeurs avant arrêt toutes
+  en hausse et sans NaN (ex. A_s1 époque 32, train acc 0,9273/val acc 0,4357 ; D_s2 seulement
+  époque 16, parti plus tard à cause de l'incident nohost résolu). A_s2, B_s2, A_s3, B_s3, C_s3,
+  D_s3 toujours `pending` (passe 2, normal). `exp2x2.timer` et `exp2x2-check.timer` actifs à
+  l'heure. Incident `nohost_124746` (02h43 UTC) confirmé résolu, aucun fichier `escalated_*`
+  résiduel. Quota NFS stable (11,1/30,7 Go). Les 11 machines du pool toutes au repos (0 % util.,
+  mémoire quasi nulle, 8-30 W) — cohérent avec la suspension générale, et bon signe pour la reprise
+  ce soir : aucune machine occupée par un autre utilisateur du labo au moment du check. Reprise
+  attendue à 17h UTC (18h Paris) sur les mêmes machines (`training.resume=true`), puis week-end
+  libre toute la journée pour la suite de la passe 1 et le lancement de la passe 2. Pas d'incident,
+  pas d'action nécessaire. Rien à notifier au développeur.
