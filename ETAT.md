@@ -149,13 +149,15 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
      cellule, effets principaux de l'attention et de la tête, interaction (D−C)−(B−A), avec et
      sans TTA, comparaison au bruit entre graines, benchmark, conclusion honnête (si les écarts
      sont dans le bruit, le dire). Copier les journaux utiles dans `closed_world/logs/exp2x2/`.
-  3 bis. Préciser dans `RESULTATS.md` : la « validation » des runs est la validation interne (20 % du
-     dossier `train`, tirée avec `dataset.seed`, donc différente pour chaque graine). Le backbone v1 a
-     été pré-entraîné sur tout `train` : il a vu ces vidéos sans étiquettes. La comparaison entre
-     cellules reste équitable, mais les valeurs absolues sont légèrement optimistes. Le dossier `val`
-     séparé n'a jamais été vu par v1 : si `ensemble.py` l'utilise, le dire et donner les deux mesures.
-     Conclusion valable pour un backbone pré-entraîné en attention plate (couches temporelles neuves
-     au fine-tuning).
+  3 bis. Préciser dans `RESULTATS.md` : les configs exp2x2 ont `use_external_val: true`. Les runs
+     s'entraînent sur tout le dossier `train` et se valident sur le dossier officiel `val`, jamais vu
+     par le backbone v1 (pré-entraîné sur `train` seulement) : mesure propre de ce point de vue.
+     Biais restant : le checkpoint retenu est la meilleure époque sur ce même `val` (sélection), donc
+     « Best validation accuracy » est légèrement optimiste ; le même biais touche toutes les cellules
+     et les runs de mai. Si possible, donner aussi la précision de la dernière époque et du modèle SWA.
+     `dataset.seed` fixe la graine globale (initialisation des couches neuves, ordre des données,
+     augmentations). Conclusion valable pour un backbone pré-entraîné en attention plate (couches
+     temporelles neuves au fine-tuning).
   4. Commit sur la branche `exp2x2`, push, PR vers `main` (le développeur la fusionnera).
   5. Publier le rapport comme artefact claude.ai (privé) si les outils artefacts sont disponibles.
   6. Notifier : résultat principal en une phrase + où lire le rapport (PR, artefact).
