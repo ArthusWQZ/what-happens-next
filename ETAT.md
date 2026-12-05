@@ -403,3 +403,14 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   `escalated_fail_A_s3` supprimés, orchestrateur lancé à la main : A_s3 est reparti de zéro sur
   silure (libre depuis la fin de C_s2) à 03h22 UTC, tmux actif. 6 runs en cours (A_s2 anchois,
   B_s1 piranha, B_s2 mulet, D_s1 carrelet, D_s2 truite, A_s3 silure). Notifié en priorité basse.
+- 2026-12-05 05:17 UTC (check) : situation saine. Passe 1 : A_s1, C_s1, C_s2 **terminés** (val acc
+  0,4589 / 0,4712 / 0,4704) ; B_s1 (piranha, époque 99/100), D_s1 (carrelet, époque 99/100), D_s2
+  (truite, époque 88/100) toujours en cours, tous proches de la fin, pas de NaN (vérifié par grep
+  sur les 6 journaux actifs). Passe 2 démarrée : A_s2 (anchois, époque 16), B_s2 (mulet, époque 13),
+  A_s3 (silure, époque 13, reparti de zéro après l'incident `fail_A_s3` de 03h25 UTC) tournent sans
+  NaN, val acc en hausse cohérente avec les débuts de passe 1 ; B_s3/C_s3/D_s3 `pending` (en attente
+  de machine). Aucun fichier `escalated_*` actif : `nohost_124746`, `fail_D_s1`, `fail_A_s3` tous
+  résolus. `exp2x2.timer` et `exp2x2-check.timer` à l'heure (derniers passages <10 min). Quota NFS
+  stable (12,3/30,7 Go). Pool : brochet et gardon libres (0 %) — disponibles pour B_s3/C_s3/D_s3 dès
+  qu'une des 6 machines actives se libère ; lieu (48 %) et raie (33 %) occupées par d'autres
+  utilisateurs, au-dessus du seuil. Pas d'incident, rien à notifier au développeur.
