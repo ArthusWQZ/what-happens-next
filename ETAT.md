@@ -395,3 +395,11 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   n'a besoin de machines qu'à la fin de la passe 1 (A_s1 à 90/100, bientôt terminé). barbeau
   confirmée hors pool (commentée dans `hosts.txt` depuis le 4/12, GPU défectueux). Pas d'incident,
   rien à notifier au développeur.
+- 2026-12-05 03:25 UTC (incident `fail_A_s3`) : A_s3, lancé sur lieu à 03h11 UTC, a planté pendant
+  sa 1re époque par OOM CUDA : un autre utilisateur a lancé un processus de 13,6 Go sur le même GPU
+  juste après notre lancement (lieu est une machine de rab partagée ; le test « machine libre » ne
+  vaut qu'au moment du lancement). Pas de bug de notre côté, recette inchangée. Aucun état de
+  reprise (plantage avant la fin de l'époque 1) : `status_A_s3` remis à `pending`, `host_A_s3` et
+  `escalated_fail_A_s3` supprimés, orchestrateur lancé à la main : A_s3 est reparti de zéro sur
+  silure (libre depuis la fin de C_s2) à 03h22 UTC, tmux actif. 6 runs en cours (A_s2 anchois,
+  B_s1 piranha, B_s2 mulet, D_s1 carrelet, D_s2 truite, A_s3 silure). Notifié en priorité basse.
