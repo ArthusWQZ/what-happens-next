@@ -98,6 +98,17 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   ce fichier. `check` toutes les 4 h (timer `exp2x2-check.timer`).
 - Notifications téléphone : `closed_world/scripts/exp2x2/notify.sh "message"` (ntfy.sh).
 
+## Run supplémentaire : C sur backbone v3 (demandé le 2026-12-05)
+
+- `C_v3_s1` : cellule C (attention plate + Perceiver 8 q), recette G1 identique, graine 1, mais backbone
+  **v3** de mai (800 époques, masquage 75 %, images train+val+test). Config `exp2x2_C_v3.yaml` ;
+  le checkpoint v3 est un lien symbolique vers `~/Documents/Modal/Challenge/CSC_43M04_EP_Challenge/checkpoints/`
+  (ne pas supprimer ce fichier). Tourne sur baudroie, ajoutée au pool ; `MAX_PARALLEL` porté à 7.
+- **Hors du 2×2** : ne pas l'inclure dans les moyennes, effets principaux ni interaction.
+- But : score sur le **leaderboard Kaggle** (le développeur y a encore accès). v3 a vu les vidéos de
+  `val` et de `test` sans étiquettes : sa précision sur `val` n'est pas comparable proprement à celle
+  des runs v1 ; seul le score Kaggle (privé de préférence) l'est.
+
 ## Règles pour l'agent
 
 1. Uniquement des RTX 3090 (noms de poissons), jamais plus de 6 runs à la fois (`MAX_PARALLEL`). Ne pas toucher
@@ -158,6 +169,12 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
      `dataset.seed` fixe la graine globale (initialisation des couches neuves, ordre des données,
      augmentations). Conclusion valable pour un backbone pré-entraîné en attention plate (couches
      temporelles neuves au fine-tuning).
+  3 ter. Soumissions Kaggle (sur une machine du labo, `SSV2_DATA_ROOT=/Data/arthus.wauquiez/data`,
+     depuis `closed_world/src`) pour `C_v3_s1` et pour le meilleur run v1 de la cellule C :
+     `python create_submission.py experiment=exp2x2_C_v3 training.checkpoint_path=../checkpoints/exp2x2_C_v3_s1.pt dataset.submission_output=../submissions/exp2x2_C_v3_s1_tta.csv`
+     (TTA activée par la config). Copier les CSV sur gaia dans `~/workspace/what-happens-next/closed_world/submissions/`
+     (ignoré par git), donner leur chemin dans `RESULTATS.md` et dans la notification finale, avec la
+     précision `val` de `C_v3_s1` à titre indicatif (section séparée « Hors 2×2 »).
   4. Commit sur la branche `exp2x2`, push, PR vers `main` (le développeur la fusionnera).
   5. Publier le rapport comme artefact claude.ai (privé) si les outils artefacts sont disponibles.
   6. Notifier : résultat principal en une phrase + où lire le rapport (PR, artefact).
@@ -434,3 +451,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   et pleine puissance (~198-199 W, vérifié directement via `nvidia-smi` sur chacune). `exp2x2.timer`
   et `exp2x2-check.timer` à l'heure (derniers passages <5 min). Aucun fichier `escalated_*` actif.
   Quota NFS stable (13,5/30,7 Go). Pas d'incident, rien à notifier au développeur.
+- 2026-12-05 10:51 UTC : ajout du run C_v3_s1 (C sur backbone v3, pour Kaggle), baudroie ajoutée au pool, MAX_PARALLEL 7.

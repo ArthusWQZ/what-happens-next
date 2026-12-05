@@ -36,7 +36,7 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=10 -o Serv
 MAX_RESTARTS=12
 STALE_S=2700
 DOWN_S=2400
-MAX_PARALLEL=6
+MAX_PARALLEL=7  # 6 for the 2x2 + 1 extra run (C on v3, requested 2026-12-05)
 HHMM=$((10#$(TZ=Europe/Paris date +%H%M)))
 DOW=$(TZ=Europe/Paris date +%u)   # 1=Monday ... 6=Saturday 7=Sunday (weekends: allowed all day)
 STOP_TIME=0; (( DOW <= 5 && HHMM >= 735 && HHMM < 1800 )) && STOP_TIME=1

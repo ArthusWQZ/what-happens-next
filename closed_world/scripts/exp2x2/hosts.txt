@@ -11,3 +11,4 @@ raie
 # barbeau  (retirée le 2026-12-04 : GPU défectueux, erreurs Xid 13 répétées)
 silure
 gardon
+baudroie

@@ -12,3 +12,4 @@ A_s3	2	carrelet	train.py experiment=exp2x2_A dataset.seed=3 training.checkpoint_
 B_s3	2	mulet	train.py experiment=exp2x2_B dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_B_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
 C_s3	2	piranha	train.py experiment=exp2x2_C dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_C_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
 D_s3	2	truite	train.py experiment=exp2x2_D dataset.seed=3 training.checkpoint_path=../checkpoints/exp2x2_D_s3.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
+C_v3_s1	2	baudroie	train.py experiment=exp2x2_C_v3 dataset.seed=1 training.checkpoint_path=../checkpoints/exp2x2_C_v3_s1.pt ++training.resume_dir=/Data/arthus.wauquiez/resume
