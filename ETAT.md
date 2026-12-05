@@ -452,3 +452,4 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   et `exp2x2-check.timer` à l'heure (derniers passages <5 min). Aucun fichier `escalated_*` actif.
   Quota NFS stable (13,5/30,7 Go). Pas d'incident, rien à notifier au développeur.
 - 2026-12-05 10:51 UTC : ajout du run C_v3_s1 (C sur backbone v3, pour Kaggle), baudroie ajoutée au pool, MAX_PARALLEL 7.
+- 2026-12-05 11:19 UTC : C_v3_s1 parti à tort sur un vieux venv Python 3.14 de baudroie avant la fin de la copie ; venv réparé, relancé à 11h16 UTC (v3 chargé : 149 tenseurs). host_free vérifie désormais Python 3.12 et la fin de la copie.

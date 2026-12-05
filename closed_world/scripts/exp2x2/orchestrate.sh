@@ -115,7 +115,8 @@ host_free() { # host -> 0 if usable for a new job
   for m in "${names[@]}"; do
     [ "$(status "$m")" = running ] && [ "$(hostof "$m")" = "$h" ] && return 1
   done
-  rssh "$h" "test -x /Data/$U/venv/bin/python && test -d /Data/$U/data/train && nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits | awk -F', ' '{exit (\$1<=20 && \$2<2000)?0:1}'" 2>/dev/null
+  # a host still being provisioned (provision.log without provision.done=OK) is not usable yet
+  rssh "$h" "{ test ! -e /Data/$U/provision.log || grep -qx OK /Data/$U/provision.done 2>/dev/null; } && test -x /Data/$U/venv/bin/python && test -d /Data/$U/data/train && nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits | awk -F', ' '{exit (\$1<=20 && \$2<2000)?0:1}'" 2>/dev/null
 }
 launch() { # name host -> 0 launched
   local n=$1 h=$2 r extra=""
