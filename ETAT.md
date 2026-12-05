@@ -414,3 +414,14 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   stable (12,3/30,7 Go). Pool : brochet et gardon libres (0 %) — disponibles pour B_s3/C_s3/D_s3 dès
   qu'une des 6 machines actives se libère ; lieu (48 %) et raie (33 %) occupées par d'autres
   utilisateurs, au-dessus du seuil. Pas d'incident, rien à notifier au développeur.
+- 2026-12-05 09:17 UTC (check) : situation saine, **passe 1 entièrement terminée** depuis 07h12 UTC
+  (B_s1 et D_s1 finis à 05h22, D_s2 à 07h12 ; notification déjà envoyée par l'orchestrateur avec les
+  6 accuracy val : A_s1 0,4589, B_s1 0,4212, C_s1 0,4712, D_s1 0,4251, C_s2 0,4704, D_s2 0,4258).
+  **Passe 2 tourne maintenant sur ses 6 jobs** : A_s2 (anchois, époque 48/100), B_s2 (mulet, 39/100),
+  A_s3 (silure, 45/100), B_s3 (brochet, 28/100, dernier best val acc 0,3994), C_s3 (piranha, 28/100),
+  D_s3 (truite, 11/100, lancé à 07h23 UTC). Vérifié directement sur anchois (logs sur NFS) : aucun
+  NaN dans les 6 journaux actifs, dernières lignes toutes cohérentes (train acc 0,56-0,97 selon
+  l'ancienneté du job, val acc 0,35-0,42, pas de divergence). GPU des 6 machines à 100 % d'utilisation
+  et pleine puissance (~198-199 W, vérifié directement via `nvidia-smi` sur chacune). `exp2x2.timer`
+  et `exp2x2-check.timer` à l'heure (derniers passages <5 min). Aucun fichier `escalated_*` actif.
+  Quota NFS stable (13,5/30,7 Go). Pas d'incident, rien à notifier au développeur.
