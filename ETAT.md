@@ -378,3 +378,20 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   barbeau à 0 % (retirée du pool, GPU défectueux) ; les 6 machines des jobs en cours (anchois, carrelet,
   gardon, piranha, silure, truite) à 95-100 % d'util., cohérent avec nos propres jobs. Pas d'incident,
   rien à notifier au développeur.
+- 2026-12-05 01:17 UTC (check) : situation saine, les 6 jobs de la passe 1 tournent sans
+  interruption depuis la reprise de 17h08 UTC la veille (A_s1 gardon époque 90/100, B_s1
+  piranha époque 75/100, C_s1 anchois époque 89/100, D_s1 carrelet époque 73/100, C_s2 silure
+  époque 90/100, D_s2 truite époque 65/100). Aucun NaN dans les 6 journaux (grep direct sur NFS
+  via anchois), val acc en plateau bruité 0,38-0,42 selon la cellule, train acc très haute
+  (0,95-0,99), cohérent avec les checks précédents, pas de régression. GPU à 93-100 % d'util.,
+  puissance pleine 196-199,5 W sur les 6 machines. `exp2x2.timer` et `exp2x2-check.timer` à
+  l'heure (derniers passages il y a <10 min). Aucun fichier `escalated_*` actif : `fail_D_s1` et
+  `nohost_124746` restent résolus (confirmés dans le journal du 4/12, rien de nouveau depuis).
+  `orchestrate.log` sans nouvelle entrée depuis 19h30 UTC la veille (dernier événement : reprise
+  de D_s1 sur carrelet après un 4e arrêt silencieux, `restarts_D_s1=4`) — cohérent avec 6 jobs
+  stables depuis, aucun événement à traiter. Quota NFS stable (11,3/30,7 Go). Pool pour la passe 2 :
+  brochet, lieu occupés à 100 % (autres utilisateurs, mémoire occupée) ; mulet 69 %, raie 57 % —
+  aucune machine libre dans l'immédiat, mais sans conséquence : la passe 2 est encore `pending` et
+  n'a besoin de machines qu'à la fin de la passe 1 (A_s1 à 90/100, bientôt terminé). barbeau
+  confirmée hors pool (commentée dans `hosts.txt` depuis le 4/12, GPU défectueux). Pas d'incident,
+  rien à notifier au développeur.
