@@ -453,3 +453,26 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   Quota NFS stable (13,5/30,7 Go). Pas d'incident, rien à notifier au développeur.
 - 2026-12-05 10:51 UTC : ajout du run C_v3_s1 (C sur backbone v3, pour Kaggle), baudroie ajoutée au pool, MAX_PARALLEL 7.
 - 2026-12-05 11:19 UTC : C_v3_s1 parti à tort sur un vieux venv Python 3.14 de baudroie avant la fin de la copie ; venv réparé, relancé à 11h16 UTC (v3 chargé : 149 tenseurs). host_free vérifie désormais Python 3.12 et la fin de la copie.
+- 2026-12-05 13:17 UTC (check) : situation saine. Passe 1 entièrement terminée (confirmé). Passe 2 :
+  A_s2 (anchois, 76/100), B_s2 (mulet, 64/100), A_s3 (silure, 75/100), B_s3 (brochet, 47/100), C_s3
+  (piranha, 58/100), D_s3 (truite, 36/100) tournent sans NaN (grep sur les 6 journaux, 0 occurrence).
+  Rythme sur les 4h depuis le check précédent (09h17→13h17) : 8-12,6 min/époque selon le job,
+  cohérent avec le ~8-11 min/époque déjà noté pour 6 jobs concurrents, pas d'anomalie. C_v3_s1 (hors
+  2×2, baudroie) relancé proprement après la correction du venv de 11h16 UTC : époque 14/100, val
+  acc 0,4556, aucun NaN, rythme ~8,6 min/époque cohérent. Incident `fail_C_v3_s1` (11h03 UTC, venv
+  Python 3.14) confirmé résolu (déjà traité avant ce check, pas de fichier `escalated_*` résiduel) ;
+  aucun autre `escalated_*` actif. `exp2x2.timer` et `exp2x2-check.timer` à l'heure. Quota NFS
+  13,7/30,7 Go, stable. GPU des 7 machines actives (anchois, mulet, silure, brochet, piranha,
+  truite, baudroie) toutes à 97-100 % d'utilisation et pleine puissance (~197-200 W). Pas
+  d'incident, rien à notifier au développeur.
+- 2026-12-05 17:17 UTC (check) : situation saine. Passe 2 bien avancée : A_s2 et A_s3 **terminés**
+  (val acc 0,4654 et 0,4661) ; B_s2 (mulet, 89/100), B_s3 (brochet, 72/100), C_s3 (piranha, 89/100),
+  D_s3 (truite, 61/100) tournent sans NaN (grep sur les 5 journaux actifs via anchois, 0 occurrence,
+  y compris C_v3_s1). C_v3_s1 (hors 2×2, baudroie) à l'époque 47/100, val acc 0,4439, toujours sain
+  depuis sa réparation du 11h16 UTC. GPU des 6 machines actives (anchois 96 %, piranha 100 %, mulet
+  100 %, brochet 100 %, truite 99 %, baudroie 96 %) toutes à pleine puissance (~198-199 W).
+  `exp2x2.timer` et `exp2x2-check.timer` à l'heure (dernier passage 7 s avant le check). Aucun
+  fichier `escalated_*` actif : `nohost_124746`, `fail_D_s1`, `fail_A_s3`, `fail_C_v3_s1` tous
+  résolus. Quota NFS 14,0/30,7 Go, stable. Fin de la passe 2 proche (B_s2/C_s3 à ~90 %, encore
+  ~1-2h pour B_s3/D_s3 à ce rythme) : probablement la dernière fenêtre check avant le passage en
+  mode final. Pas d'incident, rien à notifier au développeur.
