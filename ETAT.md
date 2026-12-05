@@ -149,6 +149,13 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
      cellule, effets principaux de l'attention et de la tête, interaction (D−C)−(B−A), avec et
      sans TTA, comparaison au bruit entre graines, benchmark, conclusion honnête (si les écarts
      sont dans le bruit, le dire). Copier les journaux utiles dans `closed_world/logs/exp2x2/`.
+  3 bis. Préciser dans `RESULTATS.md` : la « validation » des runs est la validation interne (20 % du
+     dossier `train`, tirée avec `dataset.seed`, donc différente pour chaque graine). Le backbone v1 a
+     été pré-entraîné sur tout `train` : il a vu ces vidéos sans étiquettes. La comparaison entre
+     cellules reste équitable, mais les valeurs absolues sont légèrement optimistes. Le dossier `val`
+     séparé n'a jamais été vu par v1 : si `ensemble.py` l'utilise, le dire et donner les deux mesures.
+     Conclusion valable pour un backbone pré-entraîné en attention plate (couches temporelles neuves
+     au fine-tuning).
   4. Commit sur la branche `exp2x2`, push, PR vers `main` (le développeur la fusionnera).
   5. Publier le rapport comme artefact claude.ai (privé) si les outils artefacts sont disponibles.
   6. Notifier : résultat principal en une phrase + où lire le rapport (PR, artefact).
