@@ -507,5 +507,9 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   que le backbone v1 est pré-entraîné en attention plate (donc DST repart sans poids temporels
   pré-entraînés — l'effet attention mesuré n'isole pas le mécanisme en lui-même). Aucune escalade
   active, quota NFS non re-vérifié à ce check (dernière valeur connue 14/30,7 Go, sans action
-  requise). Reste à faire avant `final_done` : commit + push + PR vers `main`, notification, arrêt
-  des timers.
+  requise). Commit `d34e9df`, poussé sur `exp2x2`, PR #1 ouverte vers `main`
+  (https://github.com/ArthusWQZ/what-happens-next/pull/1). Pas d'outil artefact claude.ai
+  disponible dans cette session : étape 5 (conditionnelle) non faite, la PR reste le support du
+  rapport. `~/.local/state/exp2x2/final_done` créé, `exp2x2.timer` et `exp2x2-check.timer`
+  désactivés (`disable --now`) : l'expérience est terminée, plus de check automatique. Notification
+  finale envoyée.
