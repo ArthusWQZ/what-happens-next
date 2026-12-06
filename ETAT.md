@@ -476,3 +476,36 @@ ViT-B (track Closed World), par un plan factoriel 2×2 :
   résolus. Quota NFS 14,0/30,7 Go, stable. Fin de la passe 2 proche (B_s2/C_s3 à ~90 %, encore
   ~1-2h pour B_s3/D_s3 à ce rythme) : probablement la dernière fenêtre check avant le passage en
   mode final. Pas d'incident, rien à notifier au développeur.
+- 2026-12-05 21:18 UTC (check) : situation saine, fin de la passe 2 très proche. B_s3 (brochet,
+  96/100), D_s3 (truite, 85/100) : plus que ces deux jobs du 2×2 à finir. C_v3_s1 (hors 2×2,
+  baudroie, 78/100, val acc ~0,45) toujours sain. Aucun NaN dans les 3 journaux actifs (grep sur
+  anchois, 0 occurrence chacun). Quota NFS 14,0/30,7 Go, stable. `exp2x2.timer` et
+  `exp2x2-check.timer` à l'heure (derniers passages <10 min). Aucun fichier `escalated_*` actif :
+  `nohost_124746`, `fail_D_s1`, `fail_A_s3`, `fail_C_v3_s1` tous résolus. Prochain check ou fin de
+  job devrait déclencher le passage en mode final (12 runs du 2×2 + C_v3_s1 tous terminés). Pas
+  d'incident, rien à notifier au développeur.
+- 2026-12-05 23:53 UTC → 2026-12-06 01:17 UTC (final, repris en check) : les 12 fine-tunes +
+  C_v3_s1 sont tous `done` depuis 23:53 UTC (dernière valeur : D_s3 0,4218). L'orchestrateur a bien
+  déclenché le mode final (`milestone_2`, agent `opus`), qui a lancé les évaluations TTA (A/B puis
+  C/D), le benchmark et les deux soumissions Kaggle sur des machines du labo (`final_eval.sh`,
+  créé par cette session-là, non commité) — mais la session s'est arrêtée après 2 min en disant
+  seulement « je reprendrai dès qu'elles seront terminées », sans que rien ne la relance : le
+  déclenchement de `run_agent final` dans `orchestrate.sh` est gardé par `milestone_2`, donc il ne
+  se déclenche qu'une fois. Les évaluations avaient en fait déjà fini de tourner sur le NFS du labo
+  (`final_eval_AB.log`, `final_eval_CD.log`, `final_bench.log`, `final_submit.log`, tous propres,
+  horodatés jusqu'à 01h33 UTC) quand cette session de check les a trouvées : rien n'était perdu,
+  juste le rapport final n'avait pas été écrit. Cette session de check a donc terminé le travail du
+  mode final à la place : vérifié les 3 chiffres par run (dernière époque, meilleur checkpoint
+  avant SWA, SWA = modèle retenu) dans les 12 journaux d'entraînement + C_v3_s1, copié les journaux
+  utiles et `bench_attention.csv` dans `closed_world/logs/exp2x2/` (ignorés par git), copié les 2
+  CSV Kaggle (`exp2x2_C_v3_s1_tta.csv`, `exp2x2_C_s3_tta.csv` — C_s3 confirmé meilleur run v1 de C,
+  SWA sans TTA 0,4793) dans `closed_world/submissions/` (ignoré par git), et rédigé `RESULTATS.md` à
+  la racine : tableau des 12 runs, moyennes/étendues par cellule, effet attention net (−4,5 points
+  TTA, DST moins bon que plain, bien au-dessus du bruit entre graines ≤0,8 point), effet tête non
+  détectable (+0,35 point, dans le bruit), pas d'interaction claire, benchmark (DST plus lente et
+  plus gourmande à 392 tokens, écart qui disparaît à 1 568 tokens), avec la réserve méthodologique
+  que le backbone v1 est pré-entraîné en attention plate (donc DST repart sans poids temporels
+  pré-entraînés — l'effet attention mesuré n'isole pas le mécanisme en lui-même). Aucune escalade
+  active, quota NFS non re-vérifié à ce check (dernière valeur connue 14/30,7 Go, sans action
+  requise). Reste à faire avant `final_done` : commit + push + PR vers `main`, notification, arrêt
+  des timers.
