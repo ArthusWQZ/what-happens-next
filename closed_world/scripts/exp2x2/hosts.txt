@@ -1,0 +1,14 @@
+# Pool of RTX 3090 machines (fish names), in order of preference.
+# The 6 primary machines first, then spares. A Claude agent may append newly provisioned machines.
+anchois
+brochet
+carrelet
+mulet
+piranha
+truite
+lieu
+raie
+# barbeau  (retirée le 2026-12-04 : GPU défectueux, erreurs Xid 13 répétées)
+silure
+gardon
+baudroie
